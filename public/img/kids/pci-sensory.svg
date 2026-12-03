@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="感官互动">
+  <circle cx="64" cy="64" r="64" fill="#DCE8FF"/>
+  <circle cx="48" cy="66" r="28" fill="#FFFFFF" fill-opacity="0.88" stroke="#4F8BFF" stroke-width="5"/>
+  <path d="M36 53c4-6 11-9 18-8" fill="none" stroke="#9CC0FF" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="40" cy="66" r="3.5" fill="#2F4C8F"/>
+  <circle cx="56" cy="66" r="3.5" fill="#2F4C8F"/>
+  <path d="M41 76c4 5 10 5 14 0" fill="none" stroke="#4F8BFF" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="34" cy="73" r="3.5" fill="#FF9F9F" opacity="0.65"/>
+  <circle cx="62" cy="73" r="3.5" fill="#FF9F9F" opacity="0.65"/>
+  <circle cx="88" cy="46" r="16" fill="#FFFFFF" fill-opacity="0.9" stroke="#6FA3FF" stroke-width="4"/>
+  <circle cx="83" cy="41" r="3.5" fill="#DCE8FF"/>
+  <circle cx="94" cy="82" r="11" fill="#FFFFFF" fill-opacity="0.9" stroke="#4F8BFF" stroke-width="3.5"/>
+  <circle cx="91" cy="79" r="2.2" fill="#DCE8FF"/>
+  <circle cx="72" cy="96" r="6" fill="#6FA3FF" opacity="0.7"/>
+</svg>

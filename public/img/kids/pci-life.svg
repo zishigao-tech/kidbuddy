@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="生活小玩家">
+  <circle cx="64" cy="64" r="64" fill="#FFF0D6"/>
+  <path d="M26 62L64 30l38 32" fill="none" stroke="#F2A33A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="58" width="56" height="44" rx="12" fill="#FFFFFF" stroke="#F2A33A" stroke-width="5"/>
+  <circle cx="52" cy="75" r="4" fill="#7A4B12"/>
+  <circle cx="76" cy="75" r="4" fill="#7A4B12"/>
+  <path d="M56 86c5 5 11 5 16 0" fill="none" stroke="#E07A2B" stroke-width="3.8" stroke-linecap="round"/>
+  <circle cx="44" cy="82" r="4" fill="#FFAB91" opacity="0.7"/>
+  <circle cx="84" cy="82" r="4" fill="#FFAB91" opacity="0.7"/>
+  <circle cx="96" cy="34" r="9" fill="#FFD166"/>
+  <circle cx="32" cy="36" r="5" fill="#F8C471"/>
+</svg>

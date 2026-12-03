@@ -28,23 +28,25 @@ export default function ParentArea() {
 
   return (
     <div
-      className="flex h-[100dvh] flex-col bg-slate-50 text-slate-800"
+      className="flex h-[100dvh] flex-col bg-gradient-to-b from-slate-50 via-[#F8FAFC] to-amber-50/25 text-slate-800"
       style={{ fontFamily: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif' }}
       data-testid="parent-center"
     >
-      <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 pb-3 pt-[max(12px,env(safe-area-inset-top))] shadow-sm">
+      <header className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/95 px-5 pb-3 pt-[max(12px,env(safe-area-inset-top))] shadow-sm backdrop-blur-md">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-2xl" aria-hidden>🌈</span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 text-2xl shadow-sm ring-1 ring-amber-200/70" aria-hidden>
+            🌈
+          </span>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-800">KidBuddy · 家长中心</h1>
-            <p className="text-xs text-slate-500">管理模型服务、孩子档案、护眼时长与家长锁</p>
+            <h1 className="text-lg font-black tracking-tight text-slate-800">KidBuddy · 家长与教研中心</h1>
+            <p className="text-xs font-medium text-slate-500">管理模型服务、孩子档案、护眼时长与家长锁</p>
           </div>
         </div>
         <button
           type="button"
           data-testid="back-to-kids"
           onClick={handleBackToKids}
-          className="flex h-10 items-center gap-2 rounded-xl bg-orange-500 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-orange-600 active:scale-[0.98]"
+          className="flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-5 text-sm font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.98]"
         >
           <span>←</span>
           <span>返回儿童端</span>
@@ -52,7 +54,7 @@ export default function ParentArea() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="shrink-0 border-b border-slate-200 bg-white p-3 md:w-64 md:border-b-0 md:border-r md:p-4">
+        <aside className="shrink-0 border-b border-slate-200/80 bg-white/90 p-3 md:w-64 md:border-b-0 md:border-r md:p-4">
           <nav className="flex gap-2 overflow-x-auto md:flex-col" aria-label="家长中心导航">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -62,15 +64,22 @@ export default function ParentArea() {
                   type="button"
                   data-testid={`parent-tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex shrink-0 items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition ${
+                  className={`flex shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition ${
                     active
-                      ? 'bg-orange-50 text-orange-800 ring-1 ring-orange-200'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-gradient-to-r from-amber-50 to-orange-50/80 text-orange-800 shadow-sm ring-1 ring-orange-200/90'
+                      : 'text-slate-600 hover:bg-slate-100/80'
                   }`}
                 >
-                  <span className="text-xl" aria-hidden>{tab.emoji}</span>
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg ${
+                      active ? 'bg-white shadow-sm' : 'bg-slate-100/80'
+                    }`}
+                    aria-hidden
+                  >
+                    {tab.emoji}
+                  </span>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold">{tab.label}</div>
+                    <div className="text-sm font-extrabold">{tab.label}</div>
                     <div className="hidden truncate text-xs text-slate-400 md:block">{tab.desc}</div>
                   </div>
                 </button>

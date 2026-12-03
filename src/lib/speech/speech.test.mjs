@@ -13,10 +13,11 @@ async function importTsModule(url) {
 const { toSpeakableText } = await importTsModule(new URL('./speechText.ts', import.meta.url));
 const { WebSpeechRecognizer, WebSpeechSynthesizer, pickVoice } = await importTsModule(new URL('./webSpeech.ts', import.meta.url));
 
-// ---- 朗读文本清理 ----
-assert.equal(toSpeakableText('**恐龙**很大！🦖'), '恐龙很大！');
+// ---- 朗读文本清理（不读任何标点、Markdown 与表情） ----
+assert.equal(toSpeakableText('**恐龙**很大！🦖'), '恐龙很大');
+assert.equal(toSpeakableText('第一句：\n秋天到了，天气凉了。～'), '第一句 秋天到了 天气凉了');
 assert.equal(toSpeakableText('看这里 [链接](https://a.com) https://b.com'), '看这里 链接');
-assert.equal(toSpeakableText('第一行\n\n- 第二行'), '第一行。第二行');
+assert.equal(toSpeakableText('第一行\n\n- 第二行'), '第一行 第二行');
 assert.equal(toSpeakableText('```js\ncode\n```好的'), '好的');
 assert.equal(toSpeakableText(''), '');
 

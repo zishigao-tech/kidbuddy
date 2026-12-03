@@ -25,7 +25,7 @@ const {
 
 assert.deepEqual(
   builtinAIMembers.map((member) => member.name),
-  ['好奇博士', '故事精灵', '数学小熊', '画画兔'],
+  ['感官互动', '假想变变变', '生活小玩家', '轮流合作'],
 );
 assert.deepEqual(builtinAIMembers.map((member) => member.id), [...KID_COMPANION_IDS]);
 for (const member of builtinAIMembers) {

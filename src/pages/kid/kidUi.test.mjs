@@ -115,11 +115,14 @@ const companionChat = await read('../../lib/companionChat.ts');
 assert.match(companionChat, /request\('\/api\/chat'/);
 assert.match(companionChat, /gamePrompt/);
 
-// 游戏判定在本地，伙伴只负责陪玩
+// 游戏判定在本地，动手类游戏走独立盘面
 const play = await read('./KidGamePlay.tsx');
-for (const fn of ['submitGuess', 'submitChainWord', 'acceptCompanionWord', 'submitStoryLine', 'recordGame']) {
+for (const fn of ['submitGuess', 'recordGame']) {
   assert.match(play, new RegExp(`${fn}\\(`), `game page uses ${fn}`);
 }
+assert.match(play, /SpotDiffSession/, '找不同走独立盘面');
+assert.match(play, /MatchThreeSession/, '消消乐走独立盘面');
+assert.match(play, /GomokuSession/, '五子棋走独立盘面');
 
 // 麦克风只在支持语音识别时出现，且支持空格键按住说话
 const input = await read('./components/KidInputBar.tsx');
@@ -226,8 +229,10 @@ assert.match(
   '卡片用覆盖层 Link + 穿透内容层，否则按钮点了会跳走',
 );
 
-// 题级场景标签：卡片要显示本场景有几道题
-assert.match(exprHome, /sceneLoad\(t\.tasks, activeScene\)/, '卡片要算本场景题量');
+// 题级场景标签：卡片要显示本场景有几道题（含自定义题）
+assert.match(exprHome, /sceneLoad\(tasksWithCustom\(t,\s*loadCustomTasks\(scope\)\),\s*activeScene\)/, '卡片要算本场景题量');
+assert.match(exprPlay, /data-testid="custom-task-toggle"/, '练习台要有自定义题入口');
+assert.match(exprPlay, /data-testid="custom-task-panel"/, '练习台要有自定义题面板');
 assert.match(exprHome, /data-testid=\{`task-count-\$\{target\.id\}`\}/, '本场景题量要显示出来');
 // 练习台：场景筛选要传到抽题上，不能筛完进来还是随机抽（exprPlay 在上面已读）
 assert.match(exprPlay, /pickSceneTasks\(/, '按场景抽题：本场景优先，不够再借');

@@ -3,11 +3,13 @@ import { builtinAIMembers, companionMeta, type KidCompanionId } from '@/config/a
 import { clearKidChats, loadKidChat, type KidChatMessage } from '@/config/kidChatHistory';
 import { clearKidMemory } from '@/config/kidMemory';
 import { badgeDefinitions, emptyRewardStats, loadRewardStats, saveRewardStats } from '@/config/kidRewards';
-import { PLAYGROUND_CHAT_ID } from '@/pages/kid/kidRoutes';
+import { MUSIC_CHAT_ID, PLAYGROUND_CHAT_ID, READING_CHAT_ID } from '@/pages/kid/kidRoutes';
 import { KID_SPEAKER_ID } from '@/pages/kid/hooks/useKidMessages';
 
 const CHAT_CHANNELS: { id: string; label: string; emoji: string }[] = [
-  { id: PLAYGROUND_CHAT_ID, label: '小伙伴乐园', emoji: '🎪' },
+  { id: PLAYGROUND_CHAT_ID, label: '游戏游乐场', emoji: '🎪' },
+  { id: MUSIC_CHAT_ID, label: '音乐对唱屋', emoji: '🎵' },
+  { id: READING_CHAT_ID, label: '一起读书角', emoji: '📚' },
   ...builtinAIMembers.map((m) => ({
     id: m.id,
     label: m.name,

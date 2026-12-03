@@ -113,11 +113,11 @@ const aiMembersSource = await readFile(new URL('../../config/aiMembers.ts', impo
   let c = config.normalizeSpeechConfig({ tts: { engine: 'tokenplan' } });
   assert.deepEqual(c.tts.voices, {});
   c = config.withCustomVoice(c, 'kid-math-bear', '  my-cloned-voice-001 ');
-  c = config.withCustomVoice(c, config.gameVoiceKey('word_chain'), 'qwen-audio-3.0-tts-plus-design-abc');
+  c = config.withCustomVoice(c, config.gameVoiceKey('spot_diff'), 'qwen-audio-3.0-tts-plus-design-abc');
   assert.equal(config.customVoice(c, 'kid-math-bear'), 'my-cloned-voice-001');
   assert.equal(config.voiceForSpeaker(c, 'kid-math-bear'), 'my-cloned-voice-001', '伙伴音色可填任意 ID');
-  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'word_chain'), 'qwen-audio-3.0-tts-plus-design-abc', '游戏音色优先');
-  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'story_chain'), 'my-cloned-voice-001', '没设游戏音色时跟随主持伙伴');
+  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'spot_diff'), 'qwen-audio-3.0-tts-plus-design-abc', '游戏音色优先');
+  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'match_three'), 'my-cloned-voice-001', '没设游戏音色时跟随主持伙伴');
   assert.equal(config.voiceForSpeaker(c, 'kid-story-fairy'), 'longanlingxin');
 
   // 新模块（绘画屋 / 绘本朗读）未单独配置时继承对应伙伴，配置后仅覆盖该模块
@@ -137,20 +137,20 @@ const aiMembersSource = await readFile(new URL('../../config/aiMembers.ts', impo
 
   // 存取一遍不丢，换模型后不会把别的模型的音色发出去
   c = config.normalizeSpeechConfig(JSON.parse(JSON.stringify(c)));
-  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'word_chain'), 'qwen-audio-3.0-tts-plus-design-abc');
+  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'spot_diff'), 'qwen-audio-3.0-tts-plus-design-abc');
   const realtime = config.normalizeSpeechConfig({ ...c, tts: { ...c.tts, engine: 'qwen', model: 'qwen-audio-3.1-tts-flash', voice: '' } });
-  assert.equal(config.voiceForSpeaker(realtime, 'kid-math-bear', 'word_chain'), 'longniuniu_v3.1');
+  assert.equal(config.voiceForSpeaker(realtime, 'kid-math-bear', 'spot_diff'), 'longniuniu_v3.1');
   assert.equal(realtime.tts.voices['qwen-audio-3.0-tts-plus']['kid-math-bear'], 'my-cloned-voice-001', '其他模型的设置保留');
 
   // 清空即恢复默认
-  c = config.withCustomVoice(c, config.gameVoiceKey('word_chain'), '   ');
-  assert.equal(config.customVoice(c, 'game:word_chain'), '');
-  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'word_chain'), 'my-cloned-voice-001');
+  c = config.withCustomVoice(c, config.gameVoiceKey('spot_diff'), '   ');
+  assert.equal(config.customVoice(c, 'game:spot_diff'), '');
+  assert.equal(config.voiceForSpeaker(c, 'kid-math-bear', 'spot_diff'), 'my-cloned-voice-001');
 
   // 脏数据容错
   const dirty = config.normalizeSpeechConfig({ tts: { voices: { 'qwen-audio-3.0-tts-plus': { a: 1, b: '  ', c: 'x'.repeat(200), d: ' ok ' }, '': { a: 'b' }, m: 'str' } } });
   assert.deepEqual(dirty.tts.voices, { 'qwen-audio-3.0-tts-plus': { d: 'ok' } });
-  assert.ok(gameSource.includes("hostCompanionId: 'kid-math-bear'"), '词语接龙由数学小熊主持');
+  assert.ok(gameSource.includes("hostCompanionId: 'kid-math-bear'"), '找不同由生活小玩家主持');
 }
 
 // ---- 流式分句：回复还在生成时逐句交给朗读 ----

@@ -1,8 +1,7 @@
 /**
- * 合作型小游戏：猜动物、词语接龙、故事接龙。
+ * 益智小游戏：猜动物、找不同、消消乐、拼图乐园。
  *
- * 规则判定（猜对没有、接龙合不合法、得几颗星）都在本地完成，伙伴只负责陪玩和鼓励，
- * 这样游戏结果稳定、可测试，也不依赖模型是否“守规矩”。本模块零运行时依赖。
+ * 规则判定与星星计算全部在本地完成，稳定、可测试，不依赖大模型是否“守规矩”。本模块零运行时依赖。
  */
 import type { AgeBand, KidGameId } from './ageProfile';
 
@@ -30,20 +29,20 @@ export const kidGames: KidGameDefinition[] = [
     ageBands: ['preschool', 'school'],
   },
   {
-    id: 'word_chain',
-    name: '词语接龙',
-    emoji: '🔗',
-    description: '用上一个词的最后一个字，开头说一个新词。',
-    howToPlay: ['伙伴先说一个词', '你用它的最后一个字开头说新词', '词语要 2 到 4 个字，不能重复', '一起接够目标次数就成功啦'],
+    id: 'spot_diff',
+    name: '找不同',
+    emoji: '🔍',
+    description: '仔细比一比左右两幅画，点出不一样的地方。',
+    howToPlay: ['看看左边和右边两幅图', '找到长得不一样的格子点一下', '找不到可以点「给个提示」', '全部找齐就能拿星星'],
     hostCompanionId: 'kid-math-bear',
-    ageBands: ['school'],
+    ageBands: ['preschool', 'school'],
   },
   {
-    id: 'story_chain',
-    name: '故事接龙',
-    emoji: '📖',
-    description: '你一句我一句，一起编一个温暖的小故事。',
-    howToPlay: ['伙伴先讲故事的开头', '你接着说接下来发生了什么', '轮流说够几轮，故事就完成了'],
+    id: 'match_three',
+    name: '消消乐',
+    emoji: '🍬',
+    description: '交换相邻的小水果，连成 3 个一样就能消除！',
+    howToPlay: ['先点一个水果，再点旁边的水果交换', '横着或竖着连成 3 个一样就消除', '在步数内达到目标数量就过关', '不知道走哪步可以点「找一步」'],
     hostCompanionId: 'kid-story-fairy',
     ageBands: ['preschool', 'school'],
   },
@@ -53,6 +52,15 @@ export const kidGames: KidGameDefinition[] = [
     emoji: '🧩',
     description: '把散开的小图块放回原位，拼出完整的一幅画。',
     howToPlay: ['先看看整幅画长什么样', '点一块碎片，再点它该去的位置', '放错会自动弹回小筐，不扣分', '全部放对就拼好啦'],
+    hostCompanionId: 'kid-drawing-bunny',
+    ageBands: ['preschool', 'school'],
+  },
+  {
+    id: 'gomoku',
+    name: '五子棋',
+    emoji: '⚫',
+    description: '你执黑棋、伙伴执白棋，先连成一排就获胜！',
+    howToPlay: ['你执黑棋先手，点棋盘格子落子', '横着、竖着或斜着连成目标颗数就赢', '下错了可以点「悔一步」重下', '不知道走哪可以点「给个建议」'],
     hostCompanionId: 'kid-drawing-bunny',
     ageBands: ['preschool', 'school'],
   },
@@ -75,23 +83,29 @@ export interface KidGameLevel {
   title: string;
   /** 1（最简单）到 5 */
   difficulty: number;
-  /** 猜动物：最多可用提示数；接龙/故事：需要完成的轮数；拼图不用这个字段（恒为 0） */
+  /** 猜动物：最多可用提示数；找不同：不同处数量；消消乐：目标消除数；拼图恒为 0 */
   targetRounds: number;
-  /** 故事接龙的主题 */
-  theme?: string;
 }
 
-export const MAX_KID_LEVEL = 9;
+export const MAX_KID_LEVEL = 49;
 
-const levelTitles: Record<KidGameId, string[]> = {
+const STAGE_SUFFIXES = ['', ' · 进阶', ' · 挑战', ' · 高手', ' · 达人', ' · 大师'] as const;
+
+const baseLevelTitles: Record<KidGameId, string[]> = {
   guess_animal: ['农场好朋友', '森林小动物', '海洋世界', '草原探险', '极地旅行', '雨林秘境', '夜晚精灵', '昆虫王国', '动物大师'],
-  word_chain: ['热身接龙', '小小接龙', '接龙火车', '接龙长队', '接龙高手', '接龙小能手', '接龙达人', '接龙冠军', '接龙大师'],
-  story_chain: ['小兔找朋友', '会飞的雨伞', '月亮上的野餐', '迷路的小星星', '海底音乐会', '魔法种子', '雪人去旅行', '恐龙生日会', '彩虹桥冒险'],
-  // 拼图每关一种画面，名字与 kidPuzzle 里的 scene.name 必须一致（有测试卡着）
+  spot_diff: ['森林野餐', '海底世界', '果园采摘', '太空探险', '农场清晨', '魔法花园', '动物派对', '甜品小屋', '冰雪乐园'],
+  match_three: ['草莓果园', '柠檬派对', '蓝莓泡泡', '甜蜜糖果', '热带水果', '彩虹果汁', '森林浆果', '星光冰沙', '水果大师'],
+  // 拼图每关一种画面，名字与 kidPuzzle 里的 scene.name + 阶段后缀必须一致（有测试卡着）
   puzzle: ['太阳小山', '小房子', '大树小鸟', '大海帆船', '彩虹云朵', '小汽车', '花朵花园', '月亮夜空', '生日蛋糕'],
+  gomoku: ['新手棋盘', '小试牛刀', '林间对弈', '竹影棋局', '星光棋社', '云端擂台', '奇趣棋院', '智慧争锋', '棋艺大师'],
 };
 
-export const storyThemes = levelTitles.story_chain;
+function levelTitleFor(gameId: KidGameId, level: number): string {
+  const list = baseLevelTitles[gameId];
+  const base = list[(level - 1) % list.length];
+  const stageIdx = Math.min(STAGE_SUFFIXES.length - 1, Math.floor((level - 1) / list.length));
+  return `${base}${STAGE_SUFFIXES[stageIdx]}`;
+}
 
 function clampLevel(levelNumber: number): number {
   return Math.max(1, Math.min(MAX_KID_LEVEL, Math.floor(Number(levelNumber) || 1)));
@@ -99,28 +113,29 @@ function clampLevel(levelNumber: number): number {
 
 export function generateKidGameLevel(gameId: KidGameId, levelNumber: number, band: AgeBand): KidGameLevel {
   const level = clampLevel(levelNumber);
-  const difficulty = Math.min(5, 1 + Math.floor((level - 1) / 2));
+  const difficulty = Math.min(5, 1 + Math.floor((level - 1) / 10));
   const preschool = band === 'preschool';
   let targetRounds: number;
   if (gameId === 'guess_animal') {
     // 难度越高，可用提示越少；小龄始终保留更多提示
-    targetRounds = Math.max(preschool ? 3 : 2, (preschool ? 5 : 4) - Math.floor((level - 1) / 3));
-  } else if (gameId === 'word_chain') {
-    targetRounds = (preschool ? 2 : 3) + Math.floor((level - 1) / 2);
-  } else if (gameId === 'puzzle') {
+    targetRounds = Math.max(preschool ? 3 : 2, (preschool ? 5 : 4) - Math.floor((level - 1) / 16));
+  } else if (gameId === 'spot_diff') {
+    targetRounds = Math.min(preschool ? 5 : 7, (preschool ? 2 : 3) + Math.floor((level - 1) / 12));
+  } else if (gameId === 'match_three') {
+    targetRounds = (preschool ? 12 : 15) + Math.floor((level - 1) / 3) * (preschool ? 2 : 3);
+  } else if (gameId === 'gomoku') {
+    targetRounds = preschool && level <= 20 ? 4 : 5;
+  } else {
     // 拼图没有“轮数”：盘面由 kidPuzzle.puzzleLevelFor 决定，星星按放错次数算
     targetRounds = 0;
-  } else {
-    targetRounds = (preschool ? 2 : 3) + Math.floor((level - 1) / 3);
   }
   return {
     id: `${gameId}-${level}`,
     gameId,
     levelNumber: level,
-    title: levelTitles[gameId][level - 1],
+    title: levelTitleFor(gameId, level),
     difficulty,
     targetRounds,
-    theme: gameId === 'story_chain' ? storyThemes[level - 1] : undefined,
   };
 }
 
@@ -129,7 +144,7 @@ export function getKidGameLevels(gameId: KidGameId, band: AgeBand): KidGameLevel
 }
 
 /**
- * 星星：成功至少 1 颗。猜动物用的提示越少星越多；接龙/故事按完成度给星。
+ * 星星：成功至少 1 颗。猜动物用的提示越少星越多；动手类游戏有各自精细评星函数。
  */
 export function starsForResult(
   level: KidGameLevel,
@@ -142,11 +157,7 @@ export function starsForResult(
     if (hints <= 2) return 2;
     return 1;
   }
-  if (level.gameId === 'puzzle') return result.success ? 3 : 0;
-  const rounds = Math.max(0, result.roundsCompleted ?? 0);
-  if (result.success || rounds >= level.targetRounds) return 3;
-  if (rounds >= Math.ceil(level.targetRounds / 2)) return 2;
-  return rounds > 0 ? 1 : 0;
+  return result.success ? 3 : 0;
 }
 
 // ============ 猜动物 ============
@@ -198,53 +209,6 @@ export function isAnimalGuessCorrect(guess: string, card: AnimalCard): boolean {
   return [card.name, ...card.aliases].some((name) => normalized === name || normalized.includes(name));
 }
 
-// ============ 词语接龙 ============
-
-export type ChainCheck =
-  | { ok: true }
-  | { ok: false; reason: 'empty' | 'length' | 'not_chinese' | 'mismatch' | 'repeated' };
-
-const CHINESE_WORD = /^[\u4e00-\u9fa5]+$/;
-
-export function cleanChainWord(text: string): string {
-  return (text || '').replace(/[\s，。！？!?,.、~～"“”「」]/g, '');
-}
-
-export function lastChar(word: string): string {
-  const chars = Array.from(cleanChainWord(word));
-  return chars[chars.length - 1] || '';
-}
-
-export function checkChainWord(previous: string, next: string, usedWords: string[] = []): ChainCheck {
-  const word = cleanChainWord(next);
-  if (!word) return { ok: false, reason: 'empty' };
-  if (!CHINESE_WORD.test(word)) return { ok: false, reason: 'not_chinese' };
-  const length = Array.from(word).length;
-  if (length < 2 || length > 4) return { ok: false, reason: 'length' };
-  const prevLast = lastChar(previous);
-  if (prevLast && Array.from(word)[0] !== prevLast) return { ok: false, reason: 'mismatch' };
-  if (usedWords.map(cleanChainWord).includes(word)) return { ok: false, reason: 'repeated' };
-  return { ok: true };
-}
-
-export const chainStarterWords = ['苹果', '月亮', '小猫', '太阳', '花朵', '大树', '火车', '彩虹'];
-
-export function chainCheckMessage(check: ChainCheck, previous: string): string {
-  if (check.ok) return '接得真棒！';
-  switch (check.reason) {
-    case 'empty':
-      return '先说一个词吧～';
-    case 'not_chinese':
-      return '我们用中文词语来接龙哦。';
-    case 'length':
-      return '词语要 2 到 4 个字哦，再想一个吧！';
-    case 'mismatch':
-      return `要用「${lastChar(previous)}」字开头哦，再想想～`;
-    case 'repeated':
-      return '这个词已经说过啦，换一个新的吧！';
-  }
-}
-
 // ============ 伙伴主持 prompt ============
 
 export interface GameHostState {
@@ -252,15 +216,11 @@ export interface GameHostState {
   animal?: AnimalCard;
   /** 猜动物：已经给出的提示 */
   hintsGiven?: string[];
-  /** 词语接龙：当前要接的词 */
-  currentWord?: string;
-  usedWords?: string[];
   /** 当前第几轮（从 1 开始） */
   round?: number;
 }
 
 export function buildGameHostPrompt(level: KidGameLevel, state: GameHostState = {}): string {
-  const round = state.round ?? 1;
   if (level.gameId === 'guess_animal') {
     return [
       '你在主持「猜动物」游戏，你和小朋友是一队的，目标是让小朋友开心地猜出来。',
@@ -269,31 +229,26 @@ export function buildGameHostPrompt(level: KidGameLevel, state: GameHostState = 
       '小朋友猜错时先鼓励，再换个角度描述一下；猜对时热情地夸奖他。不要自己出新的提示，提示由游戏给出。',
     ].filter(Boolean).join('\n');
   }
-  if (level.gameId === 'word_chain') {
+  if (level.gameId === 'spot_diff') {
     return [
-      `你在和小朋友玩「词语接龙」，现在是第 ${round} 轮，一共要接 ${level.targetRounds} 轮。`,
-      state.currentWord ? `当前的词是「${state.currentWord}」，你要用「${lastChar(state.currentWord)}」字开头说一个 2 到 4 个字的常见词语。` : '',
-      state.usedWords?.length ? `这些词已经用过，不能再用：${state.usedWords.join('、')}。` : '',
-      '回复格式：先用一句话夸夸小朋友，再说出你的词，并把你的词放在「」里，例如：真厉害！我接「果汁」。',
-    ].filter(Boolean).join('\n');
+      `你在陪小朋友玩找不同「${level.title}」，一共要找出 ${level.targetRounds} 处不同。`,
+      '请鼓励小朋友一行一行仔细对比左右两幅图，不要直接说出答案位置。',
+    ].join('\n');
   }
-  if (level.gameId === 'puzzle') {
+  if (level.gameId === 'match_three') {
     return [
-      `你在陪小朋友玩拼图「${level.title}」，一共 ${state.round ?? 0} 块。`,
-      '拼图由孩子自己动手完成，你只负责在旁边鼓励、提醒他先看颜色和形状，不要直接告诉他哪块放哪里。',
+      `你在陪小朋友玩消消乐「${level.title}」，目标消除 ${level.targetRounds} 个水果。`,
+      '请鼓励小朋友寻找可以连成 3 个相同水果的相邻格子。',
+    ].join('\n');
+  }
+  if (level.gameId === 'gomoku') {
+    return [
+      `你在和小朋友下五子棋「${level.title}」，先连成 ${level.targetRounds} 颗就赢。`,
+      '请友好地陪小朋友轮流落子并鼓励他观察横、竖、斜方向的连线。',
     ].join('\n');
   }
   return [
-    `你在和小朋友玩「故事接龙」，主题是「${level.theme ?? '温暖的冒险'}」，现在是第 ${round} 轮，一共 ${level.targetRounds} 轮。`,
-    round === 1 ? '先讲一个简短有趣的开头，然后请小朋友接着讲。' : '先接住小朋友刚才说的情节，再往下讲一两句，然后请小朋友继续。',
-    round >= level.targetRounds ? '这是最后一轮，请给故事一个温暖的结尾，并夸夸小朋友的想象力。' : '',
-  ].filter(Boolean).join('\n');
-}
-
-/** 从伙伴回复里取出接龙词：优先取「」里的词，其次取最后一个 2-4 字中文词 */
-export function extractChainWord(reply: string): string {
-  const quoted = reply.match(/「([\u4e00-\u9fa5]{2,4})」/g);
-  if (quoted?.length) return quoted[quoted.length - 1].slice(1, -1);
-  const words = reply.match(/[\u4e00-\u9fa5]{2,4}/g);
-  return words?.length ? words[words.length - 1] : '';
+    `你在陪小朋友玩拼图「${level.title}」，一共 ${state.round ?? 0} 块。`,
+    '拼图由孩子自己动手完成，你只负责在旁边鼓励、提醒他先看颜色和形状，不要直接告诉他哪块放哪里。',
+  ].join('\n');
 }

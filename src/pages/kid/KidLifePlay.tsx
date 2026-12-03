@@ -342,40 +342,40 @@ export default function KidLifePlay() {
       data-testid="life-play"
     >
       <div className="mx-auto max-w-2xl space-y-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 rounded-[24px] border border-slate-200/80 bg-white/95 px-3 py-2 shadow-sm">
           <Link
             to={LIFE_MODULE.basePath}
-            className="flex h-12 items-center gap-1.5 rounded-2xl bg-white px-4 text-sm font-bold text-slate-600 shadow-sm"
+            className="flex h-12 items-center gap-1.5 rounded-2xl bg-slate-100 px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-200"
           >
             ← 返回
           </Link>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-extrabold text-slate-800">
+            <div className="truncate text-base font-black tracking-tight text-slate-800">
               {target.id} {target.name}
             </div>
             <div className="text-[11px] font-bold text-slate-400">
               {CHAIN_BAND_META[target.band].label} · 共 {totalSteps} 步 · 这是第 {runs.length + 1} 遍
             </div>
           </div>
-          <span className="shrink-0 rounded-full bg-sky-100 px-3 py-1.5 text-xs font-bold text-sky-700">
+          <span className="shrink-0 rounded-full bg-sky-100 px-3 py-1.5 text-xs font-extrabold text-sky-700">
             {CHAIN_MODE_META[mode].label}
           </span>
         </div>
 
         {/* 这一遍怎么分工，用一句话说清 */}
-        <div className="rounded-2xl border border-sky-100 bg-sky-50/70 px-4 py-2.5 text-[13px] font-bold text-sky-900">
+        <div className="rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-50 to-cyan-50/70 px-4 py-3 text-[13px] font-bold text-sky-900 shadow-sm">
           {plan.line}
         </div>
 
         {/* 步骤进度条 */}
-        <div className="flex flex-wrap gap-1.5" data-testid="life-progress">
+        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/70 bg-white/85 p-2.5 shadow-sm" data-testid="life-progress">
           {progressDots.map((d) => (
             <span
               key={d.order}
               title={`第 ${d.order} 步`}
-              className={`flex h-8 w-8 items-center justify-center rounded-xl text-[11px] font-extrabold ${
+              className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-black transition ${
                 d.current
-                  ? 'bg-sky-500 text-white ring-2 ring-sky-200'
+                  ? 'bg-sky-500 text-white shadow-sm ring-2 ring-sky-200'
                   : // 代做的步要排在「已完成」前面判断：绿色代表孩子做得好，
                     // 老师代做的步不该蹭这个颜色，否则整条链看起来像孩子全做完了
                     d.help
@@ -432,15 +432,15 @@ export default function KidLifePlay() {
             </div>
           </div>
         ) : (
-          <div className="rounded-[28px] border-2 border-slate-100 bg-white p-5 shadow-sm">
-            <div className="text-xs font-bold text-slate-400">
+          <div className="rounded-[30px] border-2 border-sky-100 bg-white p-6 shadow-[0_10px_28px_-12px_rgba(14,165,233,0.18)]">
+            <div className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-500">
               第 {idx + 1} 步 / 共 {totalSteps} 步
             </div>
-            <div className="mt-1 text-2xl font-extrabold text-slate-800">{currentStep?.name}</div>
+            <div className="mt-2 text-2xl font-black tracking-tight text-slate-800">{currentStep?.name}</div>
 
             {isHelpStep ? (
               <>
-                <div className="mt-3 rounded-2xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-500">
+                <div className="mt-4 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">
                   这一步<b>由我代做</b>，不用判。做完点下面的按钮继续——
                   孩子也要看着你做，前面怎么开头是他后面接下去的依据。
                 </div>
@@ -448,7 +448,7 @@ export default function KidLifePlay() {
                   type="button"
                   data-testid="life-help-next"
                   onClick={advance}
-                  className="mt-4 h-12 w-full rounded-2xl bg-slate-800 text-sm font-extrabold text-white transition hover:bg-slate-900"
+                  className="mt-4 h-12 w-full rounded-2xl bg-slate-800 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-900 active:translate-y-0.5"
                 >
                   我做完了，下一步 →
                 </button>
@@ -456,10 +456,10 @@ export default function KidLifePlay() {
             ) : isMineStep ? (
               <>
                 {/* 只说指令，不显示完成标准——现场要的是「说什么」，不是「读一段判据」 */}
-                <div className="mt-3 rounded-2xl bg-sky-50 p-5 text-center text-xl font-extrabold leading-snug text-sky-900">
+                <div className="mt-4 rounded-[24px] border border-sky-200/80 bg-gradient-to-br from-sky-50 to-cyan-50/70 p-6 text-center text-2xl font-black leading-snug text-sky-950 shadow-inner">
                   「{currentStep?.sd}」
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
                   {CHAIN_PROMPT_ORDER.map((level) => (
                     <button
                       key={level}
@@ -467,7 +467,7 @@ export default function KidLifePlay() {
                       data-testid={`life-prompt-${level}`}
                       onClick={() => markStep(level)}
                       title={CHAIN_PROMPT_LABELS[level].desc}
-                      className={`h-12 rounded-2xl text-sm font-extrabold text-white shadow-sm transition active:scale-[0.98] ${promptButtonStyle[level]}`}
+                      className={`h-14 rounded-2xl text-sm font-black text-white shadow-[0_4px_0_0_rgba(15,23,42,0.16)] transition hover:brightness-105 active:translate-y-0.5 ${promptButtonStyle[level]}`}
                     >
                       {CHAIN_PROMPT_LABELS[level].short}
                     </button>
@@ -477,7 +477,7 @@ export default function KidLifePlay() {
                   type="button"
                   data-testid="life-prompt-failed"
                   onClick={() => markStep('physical', false)}
-                  className="mt-2 h-12 w-full rounded-2xl bg-slate-100 text-sm font-bold text-slate-500 transition hover:bg-slate-200"
+                  className="mt-2.5 h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-600 transition hover:bg-slate-100"
                 >
                   ✗ 这一步没做到
                 </button>

@@ -163,10 +163,18 @@ export const useAIMemberStore = create<AIMemberStore>((set, get) => ({
           record[r.id] = mapFromRust(r);
         });
 
-        // 内置成员展示字段以代码配置为准，避免 DB 中旧 seed 数据滞后
+        // 内置成员展示与人设以代码配置为准，避免 DB 中旧 seed 数据滞后
         builtinAIMembers.forEach((b) => {
           if (record[b.id]?.source === 'builtin') {
-            record[b.id] = { ...record[b.id], avatar: b.avatar } as AIMember;
+            record[b.id] = {
+              ...record[b.id],
+              name: b.name,
+              avatar: b.avatar,
+              description: b.description,
+              tags: b.tags,
+              schedulerTag: b.schedulerTag,
+              customPrompt: b.customPrompt,
+            } as AIMember;
           }
         });
 

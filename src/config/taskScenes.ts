@@ -50,6 +50,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'B5-t6': ['home', 'desk'],
   'B5-t7': ['home', 'desk'],
   'B5-t8': ['home', 'outdoor'],
+  'B5-t9': ['home', 'desk'],
+  'B5-t10': ['desk', 'home'],
+  'B5-t11': ['desk', 'home'],
+  'B5-t12': ['outdoor'],
 
   // ── G1 看见就说：卡片和图片必须桌面；t4/t7 走到窗边、指身体部位，室内外都行
   'G1-t1': ['desk', 'home'],
@@ -60,6 +64,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'G1-t6': ['desk', 'home'],
   'G1-t7': ['home', 'outdoor'],
   'G1-t8': ['desk', 'home'],
+  'G1-t9': ['desk', 'home'],
+  'G1-t10': ['desk'],
+  'G1-t11': ['desk', 'home'],
+  'G1-t12': ['outdoor'],
 
   // ── G2 把词连成句：主体在桌面；t2 要做动作、t3 要往桌子底下放，地面也顺
   'G2-t1': ['desk'],
@@ -70,6 +78,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'G2-t6': ['desk'],
   'G2-t7': ['desk'],
   'G2-t8': ['home'],
+  'G2-t9': ['desk', 'home'],
+  'G2-t10': ['desk'],
+  'G2-t11': ['floor', 'home'],
+  'G2-t12': ['desk', 'home'],
 
   // ── G3 听两步指令：t4/t7 纯身体动作，t5 关门窗、t8 点心前擦手，各归各的场景
   'G3-t1': ['desk'],
@@ -80,6 +92,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'G3-t6': ['desk', 'floor'],
   'G3-t7': ['floor', 'outdoor'],
   'G3-t8': ['home'],
+  'G3-t9': ['desk'],
+  'G3-t10': ['floor'],
+  'G3-t11': ['home'],
+  'G3-t12': ['outdoor', 'floor'],
 
   // ── G4 提问与回答：图片、藏东西都在桌面；「睡觉在哪里」只有居家的答案才真
   'G4-t1': ['desk'],
@@ -90,6 +106,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'G4-t6': ['desk'],
   'G4-t7': ['home', 'desk'],
   'G4-t8': ['home'],
+  'G4-t9': ['desk', 'home'],
+  'G4-t10': ['home', 'desk'],
+  'G4-t11': ['desk', 'home'],
+  'G4-t12': ['desk', 'home'],
 
   // ── G5 语用四类：几乎全在生活流程里；t1 进门、t6 收笔可以在地面角色扮演
   'G5-t1': ['home', 'floor'],
@@ -100,6 +120,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'G5-t6': ['home', 'floor'],
   'G5-t7': ['home'],
   'G5-t8': ['home', 'outdoor'],
+  'G5-t9': ['home', 'floor'],
+  'G5-t10': ['floor', 'home'],
+  'G5-t11': ['home'],
+  'G5-t12': ['outdoor'],
 
   // ── K1 说清一件事：叙述类全在桌面坐着一问一答；t8 睡前接着说，居家更自然
   'K1-t1': ['desk', 'home'],
@@ -110,6 +134,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'K1-t6': ['desk', 'home'],
   'K1-t7': ['desk'],
   'K1-t8': ['desk', 'home'],
+  'K1-t9': ['desk', 'home'],
+  'K1-t10': ['home', 'desk'],
+  'K1-t11': ['desk', 'home'],
+  'K1-t12': ['desk', 'home'],
 
   // ── K2 拒绝与索回：全靠「大人来干预」这个情境，居家最真；t6/t8 在桌面上
   'K2-t1': ['home'],
@@ -120,6 +148,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'K2-t6': ['desk', 'home'],
   'K2-t7': ['home', 'floor'],
   'K2-t8': ['home', 'desk'],
+  'K2-t9': ['home', 'desk'],
+  'K2-t10': ['floor', 'home'],
+  'K2-t11': ['floor'],
+  'K2-t12': ['desk', 'home'],
 
   // ── K3 主动求助：把东西放到够不到，桌面和家里都成立；t7 系鞋在门口
   'K3-t1': ['home', 'desk'],
@@ -130,6 +162,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'K3-t6': ['desk'],
   'K3-t7': ['home', 'desk'],
   'K3-t8': ['home', 'desk'],
+  'K3-t9': ['desk'],
+  'K3-t10': ['desk'],
+  'K3-t11': ['home'],
+  'K3-t12': ['home', 'desk'],
 
   // ── K4 复述通知：纯口头，哪都能做；涉及「隔壁老师」「教室」的偏桌面
   'K4-t1': ['desk', 'home'],
@@ -140,6 +176,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'K4-t6': ['desk'],
   'K4-t7': ['desk', 'home'],
   'K4-t8': ['home', 'desk'],
+  'K4-t9': ['desk', 'home'],
+  'K4-t10': ['desk', 'home'],
+  'K4-t11': ['desk', 'home'],
+  'K4-t12': ['home', 'desk'],
 
   // ── K5 电话说清三要素：拿手机演，室内即可；t8 真去邻居家借，必须出门
   'K5-t1': ['home', 'desk'],
@@ -150,6 +190,10 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'K5-t6': ['home', 'desk'],
   'K5-t7': ['home', 'desk'],
   'K5-t8': ['outdoor', 'home'],
+  'K5-t9': ['home', 'desk'],
+  'K5-t10': ['outdoor'],
+  'K5-t11': ['home', 'desk'],
+  'K5-t12': ['outdoor'],
 
   // ── C1 相同物品配对：桌面为主；t1/t5/t6/t8 摊开摆，地面完全做得到
   'C1-t1': ['desk', 'floor'],
@@ -272,24 +316,25 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'C12-t8': ['home', 'outdoor'],
 };
 
-/** 一题的场景标签；没标的题回落成空数组，调用方要能处理 */
-export function taskScenes(taskId: string): SettingId[] {
+/** 一题的场景标签；自定义题自带 scenes 优先，没标的题回落成空数组 */
+export function taskScenes(taskId: string, customScenes?: SettingId[]): SettingId[] {
+  if (customScenes && customScenes.length > 0) return customScenes;
   return TASK_SCENES[taskId] ?? [];
 }
 
 /** 这题默认在哪个场景做（首元素）；没标时给桌面，和 SETTINGS 的默认一致 */
-export function taskPrimaryScene(taskId: string): SettingId {
-  return TASK_SCENES[taskId]?.[0] ?? 'desk';
+export function taskPrimaryScene(taskId: string, customScenes?: SettingId[]): SettingId {
+  return taskScenes(taskId, customScenes)[0] ?? 'desk';
 }
 
 /** 这题能不能在这个场景做 */
-export function taskFitsScene(taskId: string, scene: SettingId): boolean {
-  return (TASK_SCENES[taskId] ?? []).includes(scene);
+export function taskFitsScene(taskId: string, scene: SettingId, customScenes?: SettingId[]): boolean {
+  return taskScenes(taskId, customScenes).includes(scene);
 }
 
 /** 本场景下的题（保持题库原顺序，题库本身就是由易到难） */
-export function tasksInScene<T extends { id: string }>(tasks: T[], scene: SettingId): T[] {
-  return tasks.filter((t) => taskFitsScene(t.id, scene));
+export function tasksInScene<T extends { id: string; scenes?: SettingId[] }>(tasks: T[], scene: SettingId): T[] {
+  return tasks.filter((t) => taskFitsScene(t.id, scene, t.scenes));
 }
 
 /**
@@ -298,7 +343,7 @@ export function tasksInScene<T extends { id: string }>(tasks: T[], scene: Settin
  * - stretch 加上别的场景也能凑合的题（就是题库全部）
  * 列表页用它决定要不要提示「本场景题少，会掺着别的场景练」。
  */
-export function sceneLoad<T extends { id: string }>(tasks: T[], scene: SettingId): {
+export function sceneLoad<T extends { id: string; scenes?: SettingId[] }>(tasks: T[], scene: SettingId): {
   inScene: number;
   total: number;
   /** 本场景题够不够上完一节（默认 4 道）*/
@@ -347,7 +392,7 @@ export interface ScenePick<T> {
  * 返回的 tasks 按题库原顺序排（题库由易到难），不是按「先本场景后借的」排，
  * 否则一节课的难度曲线会乱跳。
  */
-export function pickSceneTasks<T extends { id: string }>(
+export function pickSceneTasks<T extends { id: string; scenes?: SettingId[] }>(
   tasks: T[],
   scene: SettingId | 'all',
   count: number,
@@ -364,7 +409,7 @@ export function pickSceneTasks<T extends { id: string }>(
   }
   const local = orderByRotation(tasksInScene(tasks, scene), history);
   const rest = orderByRotation(
-    tasks.filter((t) => !taskFitsScene(t.id, scene)),
+    tasks.filter((t) => !taskFitsScene(t.id, scene, t.scenes)),
     history,
   );
   const takeLocal = local.slice(0, count);
@@ -382,7 +427,7 @@ export function pickSceneTasks<T extends { id: string }>(
 export function sceneMixLine(tasks: ExpressionTask[]): string {
   const counts = new Map<SettingId, number>();
   for (const task of tasks) {
-    for (const scene of taskScenes(task.id)) {
+    for (const scene of taskScenes(task.id, task.scenes)) {
       counts.set(scene, (counts.get(scene) ?? 0) + 1);
     }
   }

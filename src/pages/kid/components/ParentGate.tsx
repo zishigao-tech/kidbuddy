@@ -64,7 +64,7 @@ export function ParentCornerBadge() {
         aria-label="家长中心（长按 1.5 秒进入）"
         title="长按 1.5 秒进入家长中心"
         data-testid="parent-corner"
-        className="relative flex h-14 w-14 shrink-0 select-none flex-col items-center justify-center gap-0.5 rounded-2xl bg-white/80 shadow-sm"
+        className="relative flex h-14 w-14 shrink-0 select-none flex-col items-center justify-center gap-0.5 rounded-[22px] border border-amber-200/75 bg-white/90 shadow-sm backdrop-blur-md transition hover:bg-white"
         style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={start}
@@ -81,7 +81,7 @@ export function ParentCornerBadge() {
       >
         <span aria-hidden className="text-2xl leading-none">🌈</span>
         <span className="text-[10px] font-bold leading-none text-slate-400">{pressing ? '别松手' : BADGE_LABEL}</span>
-        <LongPressRing pressing={pressing} />
+        <LongPressRing pressing={pressing} className="rounded-[22px]" />
       </button>
       {open && (
         <ParentGateDialog
@@ -143,13 +143,53 @@ export function ParentGateDialog({ onClose, onSuccess, title, description }: Par
   const subtitle = description || (pinMode ? '请输入 4 位家长密码进入家长中心。' : '请家长回答下面的算术题，进入家长中心。');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-6" role="dialog" aria-modal="true" aria-labelledby="parent-gate-title">
-      <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl">
-        <h2 id="parent-gate-title" className="text-xl font-bold text-slate-800">{heading}</h2>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-6 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="parent-gate-title"
+      onClick={onClose}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
+    >
+      <div
+        className="w-full max-w-sm rounded-[32px] border border-slate-200/80 bg-white p-6 text-center shadow-[0_24px_60px_-16px_rgba(15,23,42,0.35)] sm:p-7"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 text-2xl shadow-sm ring-1 ring-amber-200/80" aria-hidden>
+          {pinMode ? '🔐' : '🛡️'}
+        </div>
+        <h2 id="parent-gate-title" className="text-xl font-black tracking-tight text-slate-800">
+          {heading}
+        </h2>
+        <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-500">{subtitle}</p>
+
         {!pinMode && (
-          <p className="mt-5 text-center text-3xl font-bold tracking-wide text-slate-800" data-testid="parent-question">{challenge.question}</p>
+          <div className="mt-5 flex items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/90 to-orange-50/60 px-4 py-3.5">
+            <span className="w-12 shrink-0" aria-hidden />
+            <p
+              className="flex-1 text-center text-3xl font-black tracking-wide text-slate-800"
+              data-testid="parent-question"
+            >
+              {challenge.question}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setChallenge(createArithmeticChallenge());
+                setAnswer('');
+                setWrong(false);
+              }}
+              aria-label="换一道题"
+              title="换一道题"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/80 text-base text-amber-700 shadow-sm ring-1 ring-amber-200/70 transition hover:bg-white active:scale-95"
+            >
+              🔄
+            </button>
+          </div>
         )}
+
         <form
           className="mt-4"
           onSubmit={(e) => {
@@ -162,7 +202,7 @@ export function ParentGateDialog({ onClose, onSuccess, title, description }: Par
             type={pinMode ? 'password' : 'text'}
             inputMode="numeric"
             maxLength={pinMode ? 4 : undefined}
-            placeholder={pinMode ? '••••' : undefined}
+            placeholder={pinMode ? '请输入 4 位密码' : '输入算术答案'}
             aria-label={pinMode ? '家长密码' : '答案'}
             data-testid={pinMode ? 'parent-pin-input' : 'parent-answer'}
             value={answer}
@@ -170,18 +210,29 @@ export function ParentGateDialog({ onClose, onSuccess, title, description }: Par
               setAnswer(e.target.value);
               setWrong(false);
             }}
-            className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-center text-2xl tracking-widest text-slate-700 outline-none focus:border-amber-400"
+            className={`h-14 w-full rounded-2xl border-2 px-4 text-center text-2xl font-bold tracking-widest outline-none transition placeholder:text-base placeholder:font-medium placeholder:tracking-normal placeholder:text-slate-400 ${
+              wrong
+                ? 'border-rose-300 bg-rose-50/50 text-rose-700 focus:border-rose-400 focus:ring-4 focus:ring-rose-100'
+                : 'border-slate-200 bg-slate-50/50 text-slate-800 focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100'
+            }`}
           />
           {wrong && (
-            <p className="mt-2 text-center text-sm text-rose-500">
-              {pinMode ? '密码不对，请再试一次。' : '答案不对，换一道题再试试。'}
+            <p className="mt-2.5 rounded-xl bg-rose-50 px-3 py-1.5 text-center text-xs font-bold text-rose-600 ring-1 ring-rose-200/70">
+              {pinMode ? '密码不对，请再试一次。' : '答案不对，已为你换了一道新题再试试。'}
             </p>
           )}
           <div className="mt-5 grid grid-cols-2 gap-3">
-            <button type="button" onClick={onClose} className="h-12 rounded-2xl bg-slate-100 text-base font-semibold text-slate-600">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-12 rounded-2xl border border-slate-200 bg-slate-50 text-base font-bold text-slate-600 transition hover:bg-slate-100 active:scale-[0.99]"
+            >
               取消
             </button>
-            <button type="submit" className="h-12 rounded-2xl bg-amber-400 text-base font-semibold text-white">
+            <button
+              type="submit"
+              className="h-12 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-base font-extrabold text-white shadow-[0_4px_0_0_rgba(217,119,6,0.28)] transition hover:brightness-105 active:translate-y-0.5"
+            >
               确定
             </button>
           </div>

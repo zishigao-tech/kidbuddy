@@ -39,8 +39,8 @@ assert.equal(preschool.autoReadAloud, true, '3-6 reads replies aloud by default'
 assert.equal(school.autoReadAloud, false);
 assert.equal(preschool.defaultInputMode, 'voice', '3-6 defaults to push-to-talk');
 assert.equal(school.defaultInputMode, 'text');
-assert.ok(!preschool.games.includes('word_chain'), 'word chain needs reading skills');
-assert.ok(school.games.includes('word_chain'));
+assert.ok(preschool.games.includes('spot_diff') && preschool.games.includes('match_three') && preschool.games.includes('gomoku'));
+assert.ok(school.games.includes('spot_diff') && school.games.includes('match_three') && school.games.includes('gomoku'));
 
 assert.equal(age.getAgeProfile('adult').band, age.DEFAULT_AGE_BAND, 'unknown band falls back');
 assert.equal(age.isAgeBand('preschool'), true);

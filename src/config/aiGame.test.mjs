@@ -12,12 +12,13 @@ const compiled = ts.transpileModule(source, {
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(compiled.outputText).toString('base64')}`;
 const game = await import(moduleUrl);
 
-// ---- 玩法列表：只有合作型玩法 ----
-assert.deepEqual(game.kidGames.map((g) => g.id), ['guess_animal', 'word_chain', 'story_chain', 'puzzle']);
+// ---- 玩法列表：只有合作/益智型玩法 ----
+assert.deepEqual(game.kidGames.map((g) => g.id), ['guess_animal', 'spot_diff', 'match_three', 'puzzle', 'gomoku']);
 assert.doesNotMatch(source, /谁是卧底|谁是人类|undercover|human_hunt/, 'competitive games are removed');
-assert.deepEqual(game.getGamesForAge('preschool').map((g) => g.id), ['guess_animal', 'story_chain', 'puzzle']);
-assert.deepEqual(game.getGamesForAge('school').map((g) => g.id), ['guess_animal', 'word_chain', 'story_chain', 'puzzle']);
-assert.equal(game.getKidGame('story_chain').hostCompanionId, 'kid-story-fairy');
+assert.deepEqual(game.getGamesForAge('preschool').map((g) => g.id), ['guess_animal', 'spot_diff', 'match_three', 'puzzle', 'gomoku']);
+assert.deepEqual(game.getGamesForAge('school').map((g) => g.id), ['guess_animal', 'spot_diff', 'match_three', 'puzzle', 'gomoku']);
+assert.equal(game.getKidGame('spot_diff').hostCompanionId, 'kid-math-bear');
+assert.equal(game.getKidGame('match_three').hostCompanionId, 'kid-story-fairy');
 
 // ---- 关卡 ----
 {
@@ -31,13 +32,17 @@ assert.equal(game.getKidGame('story_chain').hostCompanionId, 'kid-story-fairy');
     'preschoolers always keep at least 3 hints',
   );
   assert.equal(game.generateKidGameLevel('guess_animal', 0, 'school').levelNumber, 1, 'level clamps low');
-  assert.equal(game.generateKidGameLevel('guess_animal', 99, 'school').levelNumber, 9, 'level clamps high');
-  const story = game.generateKidGameLevel('story_chain', 3, 'school');
-  assert.equal(story.theme, game.storyThemes[2]);
+  assert.equal(game.generateKidGameLevel('guess_animal', 99, 'school').levelNumber, 49, 'level clamps high');
+  assert.equal(game.MAX_KID_LEVEL, 49);
   assert.ok(
-    game.generateKidGameLevel('word_chain', 1, 'preschool').targetRounds
-      < game.generateKidGameLevel('word_chain', 1, 'school').targetRounds,
-    'younger kids get shorter chains',
+    game.generateKidGameLevel('spot_diff', 1, 'preschool').targetRounds
+      < game.generateKidGameLevel('spot_diff', 1, 'school').targetRounds,
+    'younger kids get fewer differences',
+  );
+  assert.ok(
+    game.generateKidGameLevel('match_three', 1, 'preschool').targetRounds
+      < game.generateKidGameLevel('match_three', 1, 'school').targetRounds,
+    'younger kids get lower match target',
   );
 }
 
@@ -45,7 +50,7 @@ assert.equal(game.getKidGame('story_chain').hostCompanionId, 'kid-story-fairy');
 {
   const level1 = game.generateKidGameLevel('guess_animal', 1, 'school');
   assert.ok(game.getAnimalPool(level1).every((card) => card.tier === 1), 'level 1 only uses common animals');
-  const level9 = game.generateKidGameLevel('guess_animal', 9, 'school');
+  const level9 = game.generateKidGameLevel('guess_animal', 49, 'school');
   assert.ok(game.getAnimalPool(level9).some((card) => card.tier === 3));
   assert.equal(game.pickAnimal(level1, () => 0).tier, 1);
   assert.ok(game.animalCards.every((card) => card.hints.length >= 3), 'every animal has enough hints');
@@ -63,28 +68,6 @@ assert.equal(game.getKidGame('story_chain').hostCompanionId, 'kid-story-fairy');
   assert.equal(game.starsForResult(level1, { success: false, hintsUsed: 4 }), 0);
 }
 
-// ---- 词语接龙 ----
-{
-  assert.equal(game.lastChar('苹果'), '果');
-  assert.deepEqual(game.checkChainWord('苹果', '果汁'), { ok: true });
-  assert.deepEqual(game.checkChainWord('苹果', ' 果汁！'), { ok: true }, 'punctuation and spaces are ignored');
-  assert.deepEqual(game.checkChainWord('苹果', '西瓜'), { ok: false, reason: 'mismatch' });
-  assert.deepEqual(game.checkChainWord('苹果', '果'), { ok: false, reason: 'length' });
-  assert.deepEqual(game.checkChainWord('苹果', '果汁很好喝呀'), { ok: false, reason: 'length' });
-  assert.deepEqual(game.checkChainWord('苹果', 'apple'), { ok: false, reason: 'not_chinese' });
-  assert.deepEqual(game.checkChainWord('苹果', ''), { ok: false, reason: 'empty' });
-  assert.deepEqual(game.checkChainWord('汁水', '水果', ['苹果', '水果']), { ok: false, reason: 'repeated' });
-  assert.deepEqual(game.checkChainWord('', '月亮'), { ok: true }, 'first word only needs to be valid');
-  assert.match(game.chainCheckMessage({ ok: false, reason: 'mismatch' }, '苹果'), /「果」/);
-
-  assert.equal(game.extractChainWord('真厉害！我接「果汁」。'), '果汁');
-  assert.equal(game.extractChainWord('好呀，我接 汁水'), '汁水');
-
-  const level = game.generateKidGameLevel('word_chain', 1, 'school');
-  assert.equal(game.starsForResult(level, { success: false, roundsCompleted: level.targetRounds }), 3);
-  assert.equal(game.starsForResult(level, { success: false, roundsCompleted: 0 }), 0);
-}
-
 // ---- 主持 prompt ----
 {
   const animalLevel = game.generateKidGameLevel('guess_animal', 1, 'preschool');
@@ -93,17 +76,11 @@ assert.equal(game.getKidGame('story_chain').hostCompanionId, 'kid-story-fairy');
   assert.match(prompt, /绝对不能说出答案/);
   assert.match(prompt, new RegExp(cat.hints[0]));
 
-  const chainPrompt = game.buildGameHostPrompt(game.generateKidGameLevel('word_chain', 2, 'school'), {
-    currentWord: '月亮',
-    usedWords: ['月亮'],
-    round: 2,
-  });
-  assert.match(chainPrompt, /用「亮」字开头/);
-  assert.match(chainPrompt, /「」/);
+  const spotPrompt = game.buildGameHostPrompt(game.generateKidGameLevel('spot_diff', 1, 'school'));
+  assert.match(spotPrompt, /找不同/);
 
-  const storyLevel = game.generateKidGameLevel('story_chain', 1, 'preschool');
-  assert.match(game.buildGameHostPrompt(storyLevel, { round: 1 }), /开头/);
-  assert.match(game.buildGameHostPrompt(storyLevel, { round: storyLevel.targetRounds }), /温暖的结尾/);
+  const matchPrompt = game.buildGameHostPrompt(game.generateKidGameLevel('match_three', 1, 'preschool'));
+  assert.match(matchPrompt, /消消乐/);
 }
 
 console.log('aiGame.test.mjs: ok');

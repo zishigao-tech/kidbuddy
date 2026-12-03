@@ -28,8 +28,8 @@ const sceneIds = expr.SETTINGS.map((s) => s.id);
 // ---- 场景清单必须和主配置同序，否则记录里「桌面 3 / 居家 1」会串位 ----
 assert.deepEqual(scenes.SCENE_IDS, sceneIds, 'SCENE_IDS 要和 SETTINGS 完全一致（含顺序）');
 
-// ---- 184 题全覆盖，且不多不少 ----
-assert.equal(allTasks.length, 184, '题库题数变化时记得同步这张表');
+// ---- 228 题全覆盖（语言表达 11×12 + 认知理解 12×8），且不多不少 ----
+assert.equal(allTasks.length, 228, '题库题数变化时记得同步这张表');
 const taskIdSet = new Set(allTasks.map((t) => t.id));
 assert.equal(taskIdSet.size, allTasks.length, '题库里有重复题号');
 
@@ -97,8 +97,8 @@ assert.equal(load.enough, load.inScene >= 4);
 const b5 = all.find((t) => t.id === 'B5');
 const history = ['B5-t1', 'B5-t2'];
 const mine = scenes.orderByRotation(b5.tasks, history).map((t) => t.id);
-const theirs = expr.pickSessionTasks(b5.tasks, 8, history).map((t) => t.id);
-// pickSessionTasks 取前 8 道后按题库原序返回；orderByRotation 是全序，前 8 个集合要一致
+const theirs = expr.pickSessionTasks(b5.tasks, b5.tasks.length, history).map((t) => t.id);
+// pickSessionTasks 取全部后按题库原序返回；orderByRotation 是全序，集合要一致
 assert.deepEqual([...mine].sort(), [...theirs].sort(), '两套轮换排序对同一批题的取舍应一致');
 
 // ---- 按场景抽题 ----

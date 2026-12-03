@@ -30,6 +30,7 @@ import {
 import { MarkdownExportSheet } from './components/MarkdownExportSheet';
 import { RecordExportSheet } from './components/RecordExportSheet';
 import { ScoreChip, scoreDotClass } from './components/ScoreChip';
+import { LessonModuleNav } from './KidExpression';
 import { useKid } from './KidContext';
 
 const scope = LIFE_MODULE.storagePrefix;
@@ -69,10 +70,12 @@ export interface ChainLastInfo {
 function ChainCard({
   target,
   recommended,
+  isParent,
   last,
 }: {
   target: ChainTarget;
   recommended: boolean;
+  isParent: boolean;
   last?: ChainLastInfo;
 }) {
   const stepCount = target.steps.length;
@@ -83,22 +86,24 @@ function ChainCard({
       to={`${LIFE_MODULE.basePath}/${target.id}`}
       data-testid={`chain-target-${target.id}`}
       aria-label={`开始练 ${target.name}`}
-      className={`relative flex flex-col gap-3 rounded-[28px] border-2 bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.995] ${
-        recommended ? 'border-sky-300 ring-2 ring-sky-100' : 'border-slate-100'
+      className={`group relative flex flex-col gap-3 rounded-[26px] border-2 bg-white p-5 shadow-[0_4px_14px_-6px_rgba(15,23,42,0.08)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgba(15,23,42,0.14)] active:translate-y-0.5 ${
+        recommended ? 'border-sky-300 ring-4 ring-sky-100' : 'border-slate-200/75 hover:border-sky-200'
       }`}
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-500 text-base font-extrabold text-white shadow-sm">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-teal-500 text-base font-black text-white shadow-sm">
           {target.difficulty}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-base font-extrabold text-slate-800">{target.name}</span>
+            <span className="text-base font-black text-slate-800">{target.name}</span>
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${bandStyle[target.band]}`}>
               {CHAIN_BAND_META[target.band].label}
             </span>
             {recommended && (
-              <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[11px] font-bold text-white">建议下一个</span>
+              <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                {isParent ? '今天先练' : '建议下一个'}
+              </span>
             )}
           </div>
           <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-slate-500">{target.summary}</p>
@@ -106,15 +111,19 @@ function ChainCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-        <span className="rounded-lg bg-slate-100 px-2 py-1 text-slate-600">{stepCount} 步</span>
-        <span className="rounded-lg bg-slate-100 px-2 py-1 text-slate-600">{mode.label}</span>
-        <span className="rounded-lg bg-slate-100 px-2 py-1 text-slate-600">编号 {target.id}</span>
+        <span className="rounded-lg bg-sky-50 px-2 py-1 text-sky-700">共 {stepCount} 步</span>
+        <span className={`rounded-lg px-2 py-1 ${isParent ? 'bg-slate-50 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
+          {mode.label}
+        </span>
+        <span className={`rounded-lg px-2 py-1 ${isParent ? 'bg-slate-50 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
+          编号 {target.id}
+        </span>
       </div>
 
       {last && (
         <div
           data-testid={`chain-last-${target.id}`}
-          className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700"
+          className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700"
         >
           <span aria-hidden>📈</span>
           <span>
@@ -124,9 +133,14 @@ function ChainCard({
         </div>
       )}
 
-      <div className="flex items-center gap-1.5 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
-        <span aria-hidden>🧰</span>
-        <span className="line-clamp-1">需要 {needsLine(target)}</span>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-slate-500">
+          <span aria-hidden>🧰</span>
+          <span className="line-clamp-1">需要 {needsLine(target)}</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-sky-50 px-3 py-1 text-xs font-extrabold text-sky-700 transition group-hover:bg-sky-500 group-hover:text-white">
+          {isParent ? '开始练 →' : '开始 →'}
+        </span>
       </div>
     </Link>
   );
@@ -138,6 +152,7 @@ export default function KidLife() {
   const [book] = useState<ExpressionBook>(() => loadBookFrom(LIFE_MODULE.bookKey));
   const [student, setStudent] = useState(() => readStudent(memory.nickname || '小朋友'));
   const [subject, setSubject] = useState<ExpressionSubject>(() => readSubject());
+  const [groupFilter, setGroupFilter] = useState<string>('all');
   const [exporting, setExporting] = useState<ExpressionSession | null>(null);
   const [exportingAll, setExportingAll] = useState(false);
 
@@ -228,44 +243,55 @@ export default function KidLife() {
       className="flex-1 overflow-y-auto px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-2 sm:px-5"
       data-testid="kid-life-page"
     >
-      <div className="mx-auto max-w-5xl space-y-5">
-        <div className={`rounded-[32px] bg-gradient-to-r ${LIFE_MODULE.headerGradient} p-5 text-white shadow-lg sm:p-6`}>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 flex-1 items-center gap-4">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-4xl" aria-hidden>
+      <div className="mx-auto max-w-5xl space-y-4">
+        <LessonModuleNav
+          activePath={LIFE_MODULE.basePath}
+          recordCount={mine.length}
+          lockButton={
+            <button
+              type="button"
+              data-testid="lock-life"
+              title="锁定课堂入口，孩子需要重新验证才能进来"
+              onClick={() => {
+                lockLessonArea();
+                navigate('/');
+              }}
+              className="flex h-12 items-center gap-1.5 rounded-2xl bg-slate-800 px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-slate-700 active:scale-[0.98] sm:text-sm"
+            >
+              <span aria-hidden>🔒</span>
+              <span>结束课堂</span>
+            </button>
+          }
+        />
+
+        <div className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br ${LIFE_MODULE.headerGradient} p-5 text-white shadow-[0_12px_28px_-10px_rgba(14,165,233,0.3)]`}>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/15 blur-2xl"
+          />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl shadow-inner ring-1 ring-white/30 backdrop-blur-sm" aria-hidden>
                 {LIFE_MODULE.emoji}
               </span>
               <div className="min-w-0">
-                <h1 className="text-2xl font-extrabold sm:text-3xl">{LIFE_MODULE.title}</h1>
-                <p className="mt-1 text-sm opacity-95 sm:text-base">{LIFE_MODULE.tagline}</p>
+                <h1 className="text-2xl font-black tracking-tight sm:text-[26px]">{LIFE_MODULE.title}</h1>
+                <p className="mt-0.5 text-sm font-medium opacity-95">{LIFE_MODULE.tagline}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center">
-                <div className="text-2xl font-extrabold leading-tight">{mine.length}</div>
-                <div className="text-[11px] font-medium opacity-90">已记录课时</div>
+              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center ring-1 ring-white/25 backdrop-blur-sm">
+                <div className="text-xl font-black leading-tight">{mine.length}</div>
+                <div className="text-[11px] font-semibold opacity-90">已记录课时</div>
               </div>
-              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center">
-                <div className="text-2xl font-extrabold leading-tight">{practicedCount}</div>
-                <div className="text-[11px] font-medium opacity-90">练过的链</div>
+              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center ring-1 ring-white/25 backdrop-blur-sm">
+                <div className="text-xl font-black leading-tight">{practicedCount}</div>
+                <div className="text-[11px] font-semibold opacity-90">练过的链</div>
               </div>
-              <button
-                type="button"
-                data-testid="lock-life"
-                title="锁定课堂入口，孩子需要重新验证才能进来"
-                onClick={() => {
-                  lockLessonArea();
-                  navigate('/');
-                }}
-                className="flex h-14 items-center gap-1.5 rounded-2xl bg-white/20 px-4 text-sm font-bold text-white transition hover:bg-white/30 active:scale-[0.98]"
-              >
-                <span aria-hidden>🔒</span>
-                结束课堂
-              </button>
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl bg-white/15 px-4 py-2.5">
+          <div className="relative mt-4 rounded-2xl bg-black/15 px-4 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
             <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
               <span>整体掌握度</span>
               <span>
@@ -273,101 +299,148 @@ export default function KidLife() {
               </span>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/25">
-              <div className="h-full rounded-full bg-white transition-all duration-300" style={{ width: `${masteryPct}%` }} />
+              <div className="h-full rounded-full bg-white shadow-sm transition-all duration-300" style={{ width: `${masteryPct}%` }} />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 rounded-[28px] border border-slate-100 bg-white/95 p-4 shadow-sm">
-          <label className="flex items-center gap-2 text-sm font-bold text-slate-600">
-            <span>孩子</span>
-            <input
-              value={student}
-              onChange={(e) => changeStudent(e.target.value)}
-              data-testid="life-student"
-              className="h-12 w-36 rounded-xl border-2 border-slate-200 bg-white px-3 text-base font-bold text-slate-800 outline-none focus:border-sky-400"
-            />
-          </label>
-          {/* 带练人和孩子一样挂在这个模块前缀下，换模块不串号 */}
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
-            <span>这节课谁带</span>
-            <div className="flex overflow-hidden rounded-xl border-2 border-slate-200 bg-slate-50 p-0.5">
-              {(['教师', '家长'] as ExpressionSubject[]).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  data-testid={`life-subject-${v}`}
-                  onClick={() => changeSubject(v)}
-                  className={`h-12 rounded-lg px-4 text-sm font-bold transition ${
-                    subject === v ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-500'
-                  }`}
-                >
-                  {v === '教师' ? '老师带' : '家长带'}
-                </button>
-              ))}
+        {/* 身份与带练控制卡：适配家长居家陪练与老师专业链式教学 */}
+        <div className="space-y-3 rounded-[26px] border border-slate-200/80 bg-white/95 p-4 shadow-[0_4px_14px_-6px_rgba(15,23,42,0.08)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm font-bold text-slate-600">
+              <span>孩子</span>
+              <input
+                value={student}
+                onChange={(e) => changeStudent(e.target.value)}
+                data-testid="life-student"
+                className="h-12 w-36 rounded-xl border-2 border-slate-200 bg-white px-3 text-base font-bold text-slate-800 outline-none focus:border-sky-400"
+              />
+            </label>
+            {/* 带练人和孩子一样挂在这个模块前缀下，换模块不串号 */}
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
+              <span>这节课谁带</span>
+              <div className="flex overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5">
+                {(['教师', '家长'] as ExpressionSubject[]).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    data-testid={`life-subject-${v}`}
+                    onClick={() => changeSubject(v)}
+                    className={`h-12 rounded-xl px-4 text-sm font-extrabold transition ${
+                      subject === v ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    {v === '教师' ? '👩‍🏫 老师带' : '👨‍👩‍👧 家长带'}
+                  </button>
+                ))}
+              </div>
             </div>
+            <span className="ml-auto rounded-full bg-sky-50 px-3.5 py-1.5 text-xs font-extrabold text-sky-700">
+              下一节：第 {nextSessionNo(book, student)} 课时（跨天连续）
+            </span>
           </div>
-          <span className="ml-auto rounded-full bg-sky-50 px-3.5 py-1.5 text-xs font-bold text-sky-700">
-            下一节：第 {nextSessionNo(book, student)} 课时（跨天连续）
-          </span>
-        </div>
-
-        {/* 链式教学的解释：第一次进来的老师需要知道「这不是一题一题抽」 */}
-        <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-4 text-[13px] leading-relaxed text-sky-900">
-          <span className="font-extrabold">这个模块不抽题，练的是「一条链」。</span>
-          一次课把一条链走 2–3 遍，每一步单独判「独立 / 提示 / 示范 / 帮做」。
-          记录里最有用的一格是<b>「从第几步开始需要帮助」</b>——它直接告诉你辅助该从哪往后退。
+          <div
+            className={`rounded-2xl border px-3.5 py-2.5 text-xs font-semibold leading-relaxed ${
+              subject === '家长'
+                ? 'border-amber-200/80 bg-amber-50/75 text-amber-900'
+                : 'border-sky-200/70 bg-sky-50/70 text-sky-900'
+            }`}
+          >
+            {subject === '家长'
+              ? '🏡 家长居家模式：每天挑 1 件生活小事（如洗手、穿鞋）按步骤陪练 2–3 遍，孩子哪步卡住就帮哪步，做完自动记下进步。'
+              : '📋 教师链式教学：不抽题，一次课走完整条链 2–3 遍，每步单独记「独立 / 提示 / 示范 / 帮做」，底部自动标出「从第几步开始需要帮助」便于退辅。'}
+          </div>
         </div>
 
         {nextTarget && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[28px] border-2 border-sky-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[28px] border-2 border-sky-200 bg-gradient-to-r from-white via-white to-sky-50/50 p-5 shadow-[0_6px_20px_-10px_rgba(14,165,233,0.2)]">
             <div className="flex min-w-0 flex-1 items-center gap-3.5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500 text-lg font-extrabold text-white shadow-sm">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-teal-500 text-xl font-black text-white shadow-md">
                 {nextTarget.difficulty}
               </span>
               <div className="min-w-0">
-                <div className="text-sm font-extrabold text-slate-800">
-                  接下来建议练：{nextTarget.name}
-                  <span className="ml-2 text-xs font-bold text-slate-400">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold text-sky-700">
+                    {subject === '家长' ? '✨ 今天先练这件小事' : '✨ 建议本节先练'}
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">
                     {CHAIN_BAND_META[nextTarget.band].short} · {nextTarget.steps.length} 步
                   </span>
                 </div>
-                <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{nextTarget.summary}</p>
+                <div className="mt-0.5 truncate text-lg font-black text-slate-800">{nextTarget.name}</div>
+                <p className="truncate text-xs font-medium text-slate-500">{nextTarget.summary}</p>
               </div>
             </div>
             <Link
               to={`${LIFE_MODULE.basePath}/${nextTarget.id}`}
               data-testid="life-start-next"
-              className="flex h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-sky-500 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-600 active:scale-[0.98]"
+              className="flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-sky-500 px-6 text-sm font-extrabold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-sky-600 active:translate-y-0.5"
             >
               开始练 →
             </Link>
           </div>
         )}
 
-        {groups.map((group) => {
-          const meta = CHAIN_GROUP_META[group.group];
-          return (
-            <section key={group.group} data-testid={`life-group-${group.group}`} className="space-y-3">
-              <div className="flex flex-wrap items-baseline gap-2 px-1">
-                <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-800">
-                  <span aria-hidden>{meta.emoji}</span>
-                  {meta.label}
-                </h2>
-                <span className="text-xs font-bold text-slate-400">{group.targets.length} 条链</span>
-              </div>
-              <p className="px-1 text-[13px] leading-relaxed text-slate-500">{meta.desc}</p>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {group.targets.map((t) => (
-                  <ChainCard key={t.id} target={t} recommended={nextTarget?.id === t.id} last={lastByTarget.get(t.id)} />
-                ))}
-              </div>
-            </section>
-          );
-        })}
+        {/* 分区快捷筛选条 */}
+        <div className="flex flex-wrap items-center gap-2 rounded-[24px] border border-slate-200/80 bg-white/95 px-4 py-3 shadow-sm">
+          <span className="mr-1 text-xs font-extrabold text-slate-400">分类</span>
+          {[
+            { key: 'all', label: `🗂️ 全部分区（${CHAIN_TARGETS.length}）` },
+            ...groups.map((g) => ({
+              key: g.group,
+              label: `${CHAIN_GROUP_META[g.group].emoji} ${CHAIN_GROUP_META[g.group].label}（${g.targets.length}）`,
+            })),
+          ].map((opt) => {
+            const active = groupFilter === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setGroupFilter(opt.key)}
+                className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                  active
+                    ? 'bg-sky-500 text-white shadow-sm'
+                    : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {groups
+          .filter((group) => groupFilter === 'all' || group.group === groupFilter)
+          .map((group) => {
+            const meta = CHAIN_GROUP_META[group.group];
+            return (
+              <section key={group.group} data-testid={`life-group-${group.group}`} className="space-y-3">
+                <div className="flex flex-wrap items-baseline gap-2 px-1">
+                  <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
+                    <span aria-hidden>{meta.emoji}</span>
+                    {meta.label}
+                  </h2>
+                  <span className="text-xs font-bold text-slate-400">{group.targets.length} 条链</span>
+                </div>
+                <p className="px-1 text-[13px] leading-relaxed text-slate-500">{meta.desc}</p>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {group.targets.map((t) => (
+                    <ChainCard
+                      key={t.id}
+                      target={t}
+                      recommended={nextTarget?.id === t.id}
+                      isParent={subject === '家长'}
+                      last={lastByTarget.get(t.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
 
         {/* 课时账本：口径和认知理解底部一致，只是每行多报一次「最后一遍独立几步」 */}
-        <div className="rounded-[32px] border border-slate-100 bg-white/95 p-5 shadow-sm">
+        <div id="lesson-records" className="rounded-[28px] border border-slate-200/80 bg-white/95 p-5 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-extrabold text-slate-800">📋 课时记录（{mine.length}）</h2>
             <div className="flex flex-wrap items-center gap-2">

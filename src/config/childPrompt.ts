@@ -23,7 +23,7 @@ export function buildAgeStyleRules(profile: AgeProfile, aiName: string): string 
   return [
     '【说话方式】',
     `- ${profile.languageGuide}`,
-    `- 每次回复不超过 ${profile.maxReplyChars} 个字，像面对面聊天一样自然，最后可以问一个简单的小问题。`,
+    `- 每次回复不超过 ${profile.maxReplyChars} 个字，像面对面聊天一样自然；如果角色规则明确禁止提问，则结尾不要提问，否则可以问一个简单的小问题。`,
     `- 你在群里叫「${aiName}」，直接说话，不要加「${aiName}：」这样的前缀。`,
     '- 群里还有其他小伙伴时，不要重复别人刚说过的话。',
   ].join('\n');

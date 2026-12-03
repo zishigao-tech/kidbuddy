@@ -294,7 +294,7 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
 // ---- 题库要够丰富，且 id 不重复（抽题靠 id 记轮换） ----
 {
   for (const t of EXPRESSION_TARGETS_BY_DIFFICULTY) {
-    assert.equal(t.tasks.length, 8, `${t.id} 应该有 8 道题，现在 ${t.tasks.length} 道`);
+    assert.equal(t.tasks.length, 12, `${t.id} 应该有 12 道题，现在 ${t.tasks.length} 道`);
     const ids = t.tasks.map((x) => x.id);
     assert.equal(new Set(ids).size, ids.length, `${t.id} 有重复的题目 id`);
     // 题干不能两道一模一样，否则「丰富」是假的
@@ -326,18 +326,27 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
     '第二节要换成没练过的 4 道',
   );
 
-  // 第三节：8 道都练过了，应该回到最早那批
+  // 第三节：再换最后 4 道没练过的
   const hist2 = recordTaskUsage(hist1, ['B5-t5', 'B5-t6', 'B5-t7', 'B5-t8']);
   const third = pickSessionTasks(b5.tasks, 4, hist2);
   assert.deepEqual(
     third.map((t) => t.id),
+    ['B5-t9', 'B5-t10', 'B5-t11', 'B5-t12'],
+    '第三节要换成最后 4 道没练过的',
+  );
+
+  // 第四节：12 道都练过了，回到最早那批，形成循环
+  const hist3 = recordTaskUsage(hist2, ['B5-t9', 'B5-t10', 'B5-t11', 'B5-t12']);
+  const fourth = pickSessionTasks(b5.tasks, 4, hist3);
+  assert.deepEqual(
+    fourth.map((t) => t.id),
     ['B5-t1', 'B5-t2', 'B5-t3', 'B5-t4'],
     '练完一轮后回到最早那批，形成循环',
   );
 
   // 连续换一批不能给出同一组
-  const again = pickSessionTasks(b5.tasks, 4, [...hist1, ...['B5-t5', 'B5-t6', 'B5-t7', 'B5-t8']]);
-  assert.notDeepEqual(again.map((t) => t.id), ['B5-t5', 'B5-t6', 'B5-t7', 'B5-t8'], '换一批不能原样返回');
+  const again = pickSessionTasks(b5.tasks, 4, hist3);
+  assert.notDeepEqual(again.map((t) => t.id), ['B5-t9', 'B5-t10', 'B5-t11', 'B5-t12'], '换一批不能原样返回');
 }
 
 // ---- 使用记录：只留最近 N 条，重复使用要挪到末尾 ----

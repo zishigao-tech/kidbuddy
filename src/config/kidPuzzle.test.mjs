@@ -38,7 +38,7 @@ for (const scene of puzzle.PUZZLE_SCENES) {
 }
 
 // ---- 关卡 ----
-assert.equal(puzzle.MAX_PUZZLE_LEVEL, 9);
+assert.equal(puzzle.MAX_PUZZLE_LEVEL, 49);
 {
   let previous = 0;
   for (let level = 1; level <= puzzle.MAX_PUZZLE_LEVEL; level += 1) {
@@ -47,15 +47,15 @@ assert.equal(puzzle.MAX_PUZZLE_LEVEL, 9);
     assert.equal(def.rows * def.cols, def.pieces, '块数必须是行×列');
     assert.ok(def.pieces >= previous, '关卡块数不能变少');
     previous = def.pieces;
-    assert.equal(def.scene.id, puzzle.PUZZLE_SCENES[level - 1].id, '一关一幅画，顺序固定');
-    assert.equal(def.title, def.scene.name, '关卡标题直接用画面名');
+    assert.equal(def.scene.id, puzzle.PUZZLE_SCENES[(level - 1) % puzzle.PUZZLE_SCENES.length].id, '画面循环顺序固定');
+    assert.ok(def.title.startsWith(def.scene.name), '关卡标题包含画面名');
     assert.ok(def.difficulty >= 1 && def.difficulty <= 5);
     assert.ok(def.rows >= 2 && def.cols >= 2, 'background-position 的百分比公式要求至少 2×2');
   }
   assert.equal(puzzle.puzzleLevelFor(1, 'school').pieces, 4, '第一关 2×2');
-  assert.equal(puzzle.puzzleLevelFor(9, 'school').pieces, 25, '最后一关 5×5');
+  assert.equal(puzzle.puzzleLevelFor(49, 'school').pieces, 25, '最后一关 5×5');
   assert.equal(puzzle.puzzleLevelFor(0, 'school').levelNumber, 1, '关卡号钳到 1');
-  assert.equal(puzzle.puzzleLevelFor(99, 'school').levelNumber, 9, '关卡号钳到 9');
+  assert.equal(puzzle.puzzleLevelFor(99, 'school').levelNumber, 49, '关卡号钳到 49');
   // 小龄孩子块数封顶，别一上来就挫败
   for (let level = 1; level <= puzzle.MAX_PUZZLE_LEVEL; level += 1) {
     const kid = puzzle.puzzleLevelFor(level, 'preschool');
@@ -65,7 +65,7 @@ assert.equal(puzzle.MAX_PUZZLE_LEVEL, 9);
 }
 
 // 与 aiGame 的关卡标题保持一致：两边各存一份，靠这条测试防漂移
-for (let level = 1; level <= 9; level += 1) {
+for (let level = 1; level <= 49; level += 1) {
   const fromGame = game.generateKidGameLevel('puzzle', level, 'school');
   assert.equal(fromGame.title, puzzle.puzzleLevelFor(level, 'school').title, `第 ${level} 关标题两边不一致`);
   assert.equal(fromGame.targetRounds, 0, '拼图不用轮次字段');
@@ -151,7 +151,7 @@ for (let level = 1; level <= 9; level += 1) {
   assert.equal(puzzle.puzzleStars(level, { mistakes: 0, hintsUsed: 1 }), 2, '看过整图最多 2 星');
   assert.equal(puzzle.puzzleStars(level, { mistakes: 5, hintsUsed: 1 }), 1, '看过整图也不会掉到 2 星以上');
 
-  const hard = puzzle.puzzleLevelFor(9, 'school'); // 25 块
+  const hard = puzzle.puzzleLevelFor(49, 'school'); // 25 块
   assert.equal(puzzle.puzzleStars(hard, { mistakes: 8, hintsUsed: 0 }), 2, '块多时容错也放宽');
 }
 

@@ -67,11 +67,11 @@ const { AGE_PROFILES } = await importTsModule(new URL('./ageProfile.ts', import.
 
   assert.equal(rewards.isLevelUnlocked(game.stats, 'guess_animal', 2), true);
   assert.equal(rewards.isLevelUnlocked(game.stats, 'guess_animal', 3), false);
-  assert.equal(rewards.isLevelUnlocked(game.stats, 'word_chain', 1), true);
+  assert.equal(rewards.isLevelUnlocked(game.stats, 'spot_diff', 1), true);
 
   rewards.saveRewardStats(game.stats);
   assert.deepEqual(rewards.loadRewardStats(), game.stats);
-  local.setItem('kid_rewards', JSON.stringify({ stars: -5, badges: ['x', 'x', 3], bestLevel: { word_chain: 'abc' } }));
+  local.setItem('kid_rewards', JSON.stringify({ stars: -5, badges: ['x', 'x', 3], bestLevel: { spot_diff: 'abc' } }));
   const normalized = rewards.loadRewardStats();
   assert.equal(normalized.stars, 0);
   assert.deepEqual(normalized.badges, ['x']);

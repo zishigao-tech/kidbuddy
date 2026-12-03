@@ -16,6 +16,14 @@ import {
   type SettingId,
 } from '@/config/expressionTargets';
 import { pickSceneTasks, sceneMixLine, type ScenePick } from '@/config/taskScenes';
+import {
+  addCustomTask,
+  customTasksFor,
+  loadCustomTasks,
+  removeCustomTask,
+  tasksWithCustom,
+  type CustomTaskBook,
+} from '@/config/customTasks';
 import { loadTuning, tunedDifficulty, tunedSceneDifficulty } from '@/config/targetTuning';
 import { EXPRESSION_MODULE, type LessonModule } from '@/config/lessonModules';
 import {
@@ -298,6 +306,7 @@ function DttSession({
   );
   // 默认收起教具与备课细节，让平板首屏直接展示指令和判定按钮
   const [showMaterials, setShowMaterials] = useState(false);
+  const [showCustomTasks, setShowCustomTasks] = useState(false);
   const [showGuideTips, setShowGuideTips] = useState(false);
   const [mobilePane, setMobilePane] = useState<'bench' | 'chat'>('bench');
   /**
@@ -305,12 +314,27 @@ function DttSession({
    * 中途改场景会让已经判过的试次口径不一致，记录里就说不清「这一节在哪做的」。
    */
   const [liveScene] = useState<SettingId | 'all'>(() => readScene(scope));
+  const [customBook, setCustomBook] = useState<CustomTaskBook>(() => loadCustomTasks(scope));
+  const customList = useMemo(() => customTasksFor(customBook, target.id), [customBook, target.id]);
+  const allTasks = useMemo(() => tasksWithCustom(target, customBook), [target, customBook]);
+  const [customAsk, setCustomAsk] = useState('');
+  const [customHint, setCustomHint] = useState('');
+  const [customChecks, setCustomChecks] = useState('');
+  const [customScenes, setCustomScenes] = useState<SettingId[]>(() =>
+    liveScene !== 'all' && target.settings.includes(liveScene) ? [liveScene] : [target.settings[0] ?? 'desk'],
+  );
+  const [customNotice, setCustomNotice] = useState('');
   /**
-   * 本节抽到的题（题库 8 道，一节只练 4 道，按「多久没练过」轮换）。
+   * 本节抽到的题（内置 12 道 + 自定义题，一节只练 4 道，按「多久没练过」轮换）。
    * 场景优先：先抽本场景专属的，不够再从同目标的其他场景借，borrowed 记借了几道。
    */
   const [pick, setPick] = useState<ScenePick<ExpressionTask>>(() =>
-    pickSceneTasks(target.tasks, liveScene, SESSION_TASK_COUNT, readRotation(scope, student, target.id)),
+    pickSceneTasks(
+      tasksWithCustom(target, loadCustomTasks(scope)),
+      liveScene,
+      SESSION_TASK_COUNT,
+      readRotation(scope, student, target.id),
+    ),
   );
   const drawnTasks = pick.tasks;
   const drawnIds = useMemo(() => drawnTasks.map((t) => t.id), [drawnTasks]);
@@ -468,13 +492,7 @@ function DttSession({
     }
   };
 
-  /** 换一批：还没开始判定时，从题库里另外抽几道 */
-  const redraw = () => {
-    if (roundsRef.current.some((r) => r.achievement !== null || r.skipped)) return;
-    const nextPick = pickSceneTasks(target.tasks, liveScene, SESSION_TASK_COUNT, [
-      ...readRotation(scope, student, target.id),
-      ...drawnIds,
-    ]);
+  const applyNewPick = (nextPick: ScenePick<ExpressionTask>, coachMsg: string) => {
     const nextTasks = fillTasks(nextPick.tasks, target.materials, picks);
     const nextTrials = buildTrials(nextTasks, repeats);
     setPick(nextPick);
@@ -482,8 +500,73 @@ function DttSession({
     persistRounds(nextTrials.map((s) => makeRound(s, nextTasks)));
     setIdx(0);
     setLines([]);
-    pushCoach('换一批题，我们重新开始。', '');
+    pushCoach(coachMsg, '');
     startTrial(nextTrials[0], nextTasks);
+  };
+
+  /** 换一批：还没开始判定时，从题库里另外抽几道 */
+  const redraw = () => {
+    if (roundsRef.current.some((r) => r.achievement !== null || r.skipped)) return;
+    const nextPick = pickSceneTasks(allTasks, liveScene, SESSION_TASK_COUNT, [
+      ...readRotation(scope, student, target.id),
+      ...drawnIds,
+    ]);
+    applyNewPick(nextPick, '换一批题，我们重新开始。');
+  };
+
+  const toggleCustomScene = (s: SettingId) => {
+    setCustomScenes((prev) => {
+      if (prev.includes(s)) return prev.length > 1 ? prev.filter((x) => x !== s) : prev;
+      return prev.length >= 2 ? [prev[1], s] : [...prev, s];
+    });
+  };
+
+  const handleAddCustomTask = () => {
+    const res = addCustomTask(scope, customBook, target.id, {
+      ask: customAsk,
+      hint: customHint,
+      checksText: customChecks,
+      scenes: customScenes,
+      allowedScenes: target.settings,
+    });
+    if ('error' in res) {
+      setCustomNotice(res.error);
+      return;
+    }
+    setCustomBook(res.book);
+    setCustomAsk('');
+    setCustomHint('');
+    setCustomChecks('');
+    const nextAll = tasksWithCustom(target, res.book);
+    if (!hasProgress) {
+      // 未开始判定时优先把刚加的题抽进本节，方便老师立刻试用
+      const rest = pickSceneTasks(
+        nextAll.filter((t) => t.id !== res.task.id),
+        liveScene,
+        Math.max(0, SESSION_TASK_COUNT - 1),
+        readRotation(scope, student, target.id),
+      );
+      const mergedPick: ScenePick<ExpressionTask> = {
+        tasks: [...rest.tasks, res.task],
+        inScene: rest.inScene + (liveScene === 'all' || (res.task.scenes ?? []).includes(liveScene) ? 1 : 0),
+        borrowed: rest.borrowed,
+      };
+      applyNewPick(mergedPick, '已加入自定义题并抽入本节。');
+      setCustomNotice('已添加并抽入本节');
+    } else {
+      setCustomNotice('已加入题库，下次抽题可用');
+    }
+  };
+
+  const handleRemoveCustomTask = (taskId: string) => {
+    const nextBook = removeCustomTask(scope, customBook, target.id, taskId);
+    setCustomBook(nextBook);
+    setCustomNotice('已删除自定义题');
+    if (!hasProgress && drawnIds.includes(taskId)) {
+      const nextAll = tasksWithCustom(target, nextBook);
+      const nextPick = pickSceneTasks(nextAll, liveScene, SESSION_TASK_COUNT, readRotation(scope, student, target.id));
+      applyNewPick(nextPick, '已更新本节题目。');
+    }
   };
 
   /** 孩子说完了：先把原话记下来，进入待判定 */
@@ -615,7 +698,7 @@ function DttSession({
           type="button"
           onClick={() => judge('correct', 'independent')}
           data-testid="judge-independent"
-          className="flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 px-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-600 active:scale-[0.98]"
+          className="flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-500 px-2.5 text-sm font-black text-white shadow-[0_4px_0_0_rgba(5,150,105,0.32),0_8px_16px_-6px_rgba(16,185,129,0.4)] transition hover:brightness-105 active:translate-y-0.5"
         >
           <span
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/25 text-xs font-black"
@@ -629,8 +712,8 @@ function DttSession({
           type="button"
           onClick={() => setShowPromptPicker((v) => !v)}
           data-testid="judge-prompted"
-          className={`flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-amber-500 px-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.98] ${
-            showPromptPicker ? 'ring-2 ring-amber-300 ring-offset-1' : ''
+          className={`flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 px-2.5 text-sm font-black text-white shadow-[0_4px_0_0_rgba(217,119,6,0.32),0_8px_16px_-6px_rgba(245,158,11,0.4)] transition hover:brightness-105 active:translate-y-0.5 ${
+            showPromptPicker ? 'ring-2 ring-amber-300 ring-offset-2' : ''
           }`}
         >
           <span
@@ -645,7 +728,7 @@ function DttSession({
           type="button"
           onClick={() => judge('incorrect', 'independent')}
           data-testid="judge-failed"
-          className="flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-rose-500 px-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-rose-600 active:scale-[0.98]"
+          className="flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-b from-rose-400 to-rose-500 px-2.5 text-sm font-black text-white shadow-[0_4px_0_0_rgba(225,29,72,0.3),0_8px_16px_-6px_rgba(244,63,94,0.38)] transition hover:brightness-105 active:translate-y-0.5"
         >
           <span
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/25 text-xs font-black"
@@ -979,79 +1062,81 @@ function DttSession({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="expression-play" data-target={target.id} data-trial={idx + 1}>
-      {/* 顶部栏：与下方双栏和底部输入栏保持同宽对齐 */}
-      <div className="mx-auto flex w-full max-w-6xl shrink-0 items-center gap-2.5 px-4 pb-2 sm:gap-3">
-        <Link to={module.basePath} aria-label={`返回${module.title}`} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-2xl shadow-sm">
-          ←
-        </Link>
-        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${module.accent.icon} text-2xl sm:text-3xl`} aria-hidden>
-          {module.emoji}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h1 className="truncate text-lg font-extrabold text-slate-800 sm:text-xl">
-              {target.id} {target.name}
-            </h1>
-            <span
-              className={`rounded-lg px-1.5 py-0.5 text-[11px] font-extrabold ${
-                target.modality === 'receptive' ? 'bg-teal-50 text-teal-700 ring-1 ring-teal-200' : 'bg-slate-100 text-slate-600'
+      {/* 顶部栏：工作台浮层顶条，与下方双栏保持同宽对齐 */}
+      <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pb-2.5">
+        <div className="flex items-center gap-2.5 rounded-[24px] border border-slate-200/80 bg-white/95 px-3 py-2 shadow-sm sm:gap-3">
+          <Link to={module.basePath} aria-label={`返回${module.title}`} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-xl font-bold text-slate-700 transition hover:bg-slate-200">
+            ←
+          </Link>
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${module.accent.icon} text-2xl sm:text-3xl`} aria-hidden>
+            {module.emoji}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h1 className="truncate text-lg font-black tracking-tight text-slate-800 sm:text-xl">
+                {target.id} {target.name}
+              </h1>
+              <span
+                className={`rounded-lg px-1.5 py-0.5 text-[11px] font-extrabold ${
+                  target.modality === 'receptive' ? 'bg-teal-50 text-teal-700 ring-1 ring-teal-200' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {MODALITY_LABEL[target.modality]}
+              </span>
+              <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 sm:inline">
+                VB-MAPP {target.vbMapp.tag}
+              </span>
+              {/*
+                显示这一节实际用的难度，而不是配置里的固定台阶。
+                老师刚在列表页把它从 7 调到 5，进来还写 7 就会以为没生效。
+              */}
+              <span
+                data-testid="play-step"
+                data-tuned={playStep !== playBaseStep ? 'true' : 'false'}
+                title={`${
+                  liveScene === 'all' ? '全表台阶' : `${settingMeta(liveScene).label}上的难度`
+                } ${playStep}（配置值 ${playBaseStep}，数字越小越容易）`}
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  playStep !== playBaseStep
+                    ? 'bg-amber-100 text-amber-700 ring-1 ring-amber-200'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {liveScene === 'all' ? '台阶' : `${settingMeta(liveScene).label}难度`} {playStep}
+                {playStep !== playBaseStep && ' · 已调'}
+              </span>
+            </div>
+            <div className="text-xs font-medium text-slate-500">
+              <span
+                title={TRIAL_HINT}
+                className="cursor-help underline decoration-dotted decoration-slate-400 underline-offset-2"
+              >
+                试次 {Math.min(idx + 1, trials.length)}/{trials.length}
+              </span>{' '}
+              · 连续独立 {stats.currentStreak} 次 · {by}带练 · {student}
+            </div>
+          </div>
+          {readAloud.supported && (
+            <button
+              type="button"
+              onClick={() => {
+                if (voice.autoReadAloud) readAloud.cancel();
+                setVoicePrefs({ autoReadAloud: !voice.autoReadAloud });
+              }}
+              className={`flex h-12 shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-bold shadow-sm transition ${
+                voice.autoReadAloud ? `${module.accent.solid} text-white` : 'border border-slate-200 bg-white text-slate-600'
               }`}
             >
-              {MODALITY_LABEL[target.modality]}
-            </span>
-            <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 sm:inline">
-              VB-MAPP {target.vbMapp.tag}
-            </span>
-            {/*
-              显示这一节实际用的难度，而不是配置里的固定台阶。
-              老师刚在列表页把它从 7 调到 5，进来还写 7 就会以为没生效。
-            */}
-            <span
-              data-testid="play-step"
-              data-tuned={playStep !== playBaseStep ? 'true' : 'false'}
-              title={`${
-                liveScene === 'all' ? '全表台阶' : `${settingMeta(liveScene).label}上的难度`
-              } ${playStep}（配置值 ${playBaseStep}，数字越小越容易）`}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                playStep !== playBaseStep
-                  ? 'bg-amber-100 text-amber-700 ring-1 ring-amber-200'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {liveScene === 'all' ? '台阶' : `${settingMeta(liveScene).label}难度`} {playStep}
-              {playStep !== playBaseStep && ' · 已调'}
-            </span>
-          </div>
-          <div className="text-xs text-slate-500">
-            <span
-              title={TRIAL_HINT}
-              className="cursor-help underline decoration-dotted decoration-slate-400 underline-offset-2"
-            >
-              试次 {Math.min(idx + 1, trials.length)}/{trials.length}
-            </span>{' '}
-            · 连续独立 {stats.currentStreak} 次 · {by}带练 · {student}
-          </div>
+              <span aria-hidden>{voice.autoReadAloud ? '🔊' : '🔈'}</span>
+              <span className="hidden sm:inline">{voice.autoReadAloud ? '自动朗读' : '朗读关'}</span>
+            </button>
+          )}
         </div>
-        {readAloud.supported && (
-          <button
-            type="button"
-            onClick={() => {
-              if (voice.autoReadAloud) readAloud.cancel();
-              setVoicePrefs({ autoReadAloud: !voice.autoReadAloud });
-            }}
-            className={`flex h-12 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold shadow-sm transition ${
-              voice.autoReadAloud ? `${module.accent.solid} text-white` : 'border border-slate-200 bg-white text-slate-600'
-            }`}
-          >
-            <span aria-hidden>{voice.autoReadAloud ? '🔊' : '🔈'}</span>
-            <span className="hidden sm:inline">{voice.autoReadAloud ? '自动朗读' : '朗读关'}</span>
-          </button>
-        )}
       </div>
 
       {/* 试次进度条 + 平板竖屏分栏切换 */}
-      <div className="mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-between gap-2 px-4 pb-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="mx-auto flex w-full max-w-6xl shrink-0 flex-wrap items-center justify-between gap-2 px-4 pb-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/85 px-3 py-1.5 shadow-sm">
           {rounds.map((r, i) => (
             <span
               key={r.taskId}
@@ -1063,7 +1148,7 @@ function DttSession({
               {i + 1}
             </span>
           ))}
-          <span className="ml-1 text-xs font-bold text-slate-500">
+          <span className="ml-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-extrabold text-slate-600">
             独立率 {stats.total > 0 ? `${Math.round(stats.independentRate * 100)}%` : '—'}
           </span>
         </div>
@@ -1144,7 +1229,8 @@ function DttSession({
                   className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-600"
                   title={`本节题目分布：${sceneMixLine(drawnTasks) || '—'}（按每道题可用的场景计，一题可能算两个场景）`}
                 >
-                  本节抽到 {drawnIds.length} 道 / 题库共 {target.tasks.length} 道
+                  本节抽到 {drawnIds.length} 道 / 题库共 {allTasks.length} 道
+                  {customList.length > 0 && `（含自建 ${customList.length}）`}
                 </span>
                 <button
                   type="button"
@@ -1155,6 +1241,21 @@ function DttSession({
                   className="h-12 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   换一批
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCustomTasks((v) => !v);
+                    setCustomNotice('');
+                  }}
+                  data-testid="custom-task-toggle"
+                  className={`h-12 rounded-xl border px-3 text-sm font-bold transition ${
+                    showCustomTasks
+                      ? `${module.accent.solid} border-transparent text-white`
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  ＋ 自定义题
                 </button>
               </div>
             </div>
@@ -1204,15 +1305,113 @@ function DttSession({
                 )}
               </div>
             )}
+
+            {showCustomTasks && (
+              <div
+                className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5"
+                data-testid="custom-task-panel"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold text-slate-700">
+                    为 {target.id} {target.name} 添加自定义题（仅存本机）
+                  </div>
+                  {customNotice && <span className="text-xs font-bold text-emerald-700">{customNotice}</span>}
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={customAsk}
+                    onChange={(e) => setCustomAsk(e.target.value)}
+                    placeholder="题干（必填），例：（递出积木）你想要哪一块？"
+                    data-testid="custom-task-ask"
+                    className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none sm:col-span-2"
+                  />
+                  <input
+                    type="text"
+                    value={customHint}
+                    onChange={(e) => setCustomHint(e.target.value)}
+                    placeholder="提示句（选填），例：「我要红积木」"
+                    data-testid="custom-task-hint"
+                    className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={customChecks}
+                    onChange={(e) => setCustomChecks(e.target.value)}
+                    placeholder="判定项（选填，逗号或顿号隔开）"
+                    data-testid="custom-task-checks"
+                    className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-500">场景（1–2个）</span>
+                    {target.settings.map((s) => {
+                      const meta = settingMeta(s);
+                      const active = customScenes.includes(s);
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => toggleCustomScene(s)}
+                          className={`h-12 rounded-full px-3 text-xs font-bold transition ${
+                            active
+                              ? `${module.accent.solid} text-white`
+                              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {meta.emoji} {meta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddCustomTask}
+                    data-testid="custom-task-submit"
+                    className={`h-12 rounded-xl px-4 text-sm font-extrabold text-white shadow-sm transition ${module.accent.solid}`}
+                  >
+                    添加到题库
+                  </button>
+                </div>
+
+                {customList.length > 0 && (
+                  <div className="space-y-1.5 border-t border-slate-200/70 pt-2.5">
+                    <div className="text-[11px] font-bold text-slate-500">已添加的自定义题（{customList.length}）</div>
+                    {customList.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-bold text-slate-700">{item.ask}</div>
+                          <div className="mt-0.5 text-[11px] text-slate-400">
+                            提示：{item.hint} · 场景：{(item.scenes ?? []).map((s) => settingMeta(s).label).join('/')}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCustomTask(item.id)}
+                          data-testid={`custom-task-delete-${item.id}`}
+                          className="h-12 shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-600 hover:bg-rose-100"
+                        >
+                          删除
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Tier 2：核心指令舞台卡 */}
-          <div className={`rounded-2xl border ${module.accent.softBorder} bg-gradient-to-b from-white to-slate-50/50 p-4 sm:p-5`}>
+          <div className={`rounded-[26px] border-2 ${module.accent.softBorder} bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)]`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   title={TRIAL_HINT}
-                  className={`cursor-help rounded-full ${module.accent.soft} px-3 py-1 text-xs font-extrabold ${module.accent.textStrong}`}
+                  className={`cursor-help rounded-full ${module.accent.soft} px-3.5 py-1 text-xs font-black ${module.accent.textStrong}`}
                 >
                   第 {Math.min(idx + 1, trials.length)} 试次 · 第 {spec.repeatIndex} 遍
                 </span>
@@ -1225,36 +1424,36 @@ function DttSession({
               <button
                 type="button"
                 onClick={() => setShowGuideTips((v) => !v)}
-                className="h-12 rounded-xl px-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100"
+                className="h-12 rounded-xl border border-slate-200/80 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
               >
-                {showGuideTips ? '收起提示标准' : '辅助顺序与达标口径'}
+                {showGuideTips ? '收起提示标准' : '📖 辅助顺序与达标口径'}
               </button>
             </div>
 
             <div data-testid="dtt-instruction">
               {askCue.setup && askCue.spoken ? (
                 <>
-                  <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-sm leading-relaxed text-slate-600">
-                    <span className="mr-2 inline-block rounded-md bg-white px-2 py-0.5 text-xs font-bold text-slate-500 ring-1 ring-slate-200/80">
+                  <div className="mt-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 px-4 py-2.5 text-sm leading-relaxed text-slate-600">
+                    <span className="mr-2 inline-block rounded-lg bg-white px-2 py-0.5 text-xs font-extrabold text-slate-500 shadow-sm ring-1 ring-slate-200/80">
                       摆放 / 动作
                     </span>
                     {askCue.setup}
                   </div>
-                  <div className="mt-3 text-[26px] font-extrabold leading-snug tracking-tight text-slate-900 sm:text-[30px]">
+                  <div className={`mt-3 rounded-2xl ${module.accent.soft} px-4 py-3.5 text-[26px] font-black leading-snug tracking-tight text-slate-900 sm:text-[30px]`}>
                     {askCue.spoken}
                   </div>
                 </>
               ) : askCue.setup ? (
-                <div className="mt-3 space-y-2">
-                  <span className="inline-block rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
+                <div className="mt-3.5 space-y-2 rounded-2xl bg-slate-50/90 p-4">
+                  <span className="inline-block rounded-lg bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-600 shadow-sm ring-1 ring-slate-200/80">
                     情境与动作 · 暂不开口
                   </span>
-                  <div className="text-xl font-extrabold leading-relaxed text-slate-800 sm:text-2xl">
+                  <div className="text-xl font-black leading-relaxed text-slate-800 sm:text-2xl">
                     {askCue.setup}
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 text-[26px] font-extrabold leading-snug tracking-tight text-slate-900 sm:text-[30px]">
+                <div className={`mt-3.5 rounded-2xl ${module.accent.soft} px-4 py-3.5 text-[26px] font-black leading-snug tracking-tight text-slate-900 sm:text-[30px]`}>
                   {askCue.spoken}
                 </div>
               )}
@@ -1325,10 +1524,10 @@ function DttSession({
                       : '说完就闭嘴，等 3 秒。他没反应不要重复指令。'}
                   </span>
                 </div>
-                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-200/80">
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
                   <div
                     key={trialSeq}
-                    className={`h-full rounded-full transition-all ease-linear ${waitExpired ? 'bg-amber-500' : 'bg-slate-400'}`}
+                    className={`h-full rounded-full transition-all ease-linear ${waitExpired ? 'bg-amber-500' : 'bg-sky-500'}`}
                     style={{
                       width: waitBarGo ? '100%' : '0%',
                       transitionDuration: `${DTT_WAIT_MS}ms`,

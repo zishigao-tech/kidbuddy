@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { unlockParentArea } from '@/config/parentGate';
-import { isLessonAreaUnlocked, lessonUnlockLeftMinutes, unlockLessonArea } from '@/config/lessonGate';
+import { isLessonAreaUnlocked, lessonUnlockLeftMinutes, lockLessonArea, unlockLessonArea } from '@/config/lessonGate';
 import { COGNITION_MODULE, EXPRESSION_MODULE } from '@/config/lessonModules';
 import { LIFE_MODULE, type LessonCardModule } from '@/config/chainModule';
 import { chainNextUp, dttNextUp, type NextUp } from '@/config/nextUp';
 import { useKid } from './KidContext';
 import { CompanionAvatar } from './components/ChatBubble';
 import { LongPressRing, ParentGateDialog, useLongPress } from './components/ParentGate';
-import { PLAYGROUND_CHAT_ID } from './kidRoutes';
+import { MUSIC_CHAT_ID, PLAYGROUND_CHAT_ID, READING_CHAT_ID } from './kidRoutes';
 
 /**
  * 「长按 1.5 秒才算数」这套规则，卡片和它下面那个「⚡ 直接练」都要遵守。
@@ -78,7 +78,6 @@ function GatedLessonCard({
 }) {
   const navigate = useNavigate();
   const unlocked = isLessonAreaUnlocked();
-  const left = lessonUnlockLeftMinutes();
   const [open, setOpen] = useState(false);
   /**
    * 验证通过后往哪走。点卡片进列表，点「⚡ 直接练」直达那条链，
@@ -100,14 +99,21 @@ function GatedLessonCard({
   const toDirect = useGatedTap(unlocked, () => enter(next?.path ?? module.basePath));
 
   return (
-    // 卡片 +「⚡ 直接练」是上下两个可点目标，必须包一层，
-    // 否则在 grid 里会各占一格，三列布局直接散架
-    <div className="flex min-w-0 flex-col">
+    // 卡片 + 底部「直接练」融合成一张完整一体卡（仍是两个独立按钮，保持各自长按防误触与焦点无障碍）
+    <div
+      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[22px] border bg-white transition duration-200 hover:-translate-y-0.5 ${
+        unlocked
+          ? 'border-emerald-300/90 shadow-[0_6px_18px_-8px_rgba(16,185,129,0.2)] ring-2 ring-emerald-100/80'
+          : 'border-slate-200/90 shadow-sm hover:border-slate-300'
+      }`}
+    >
+      {/* 顶部细色条：冷静专业工具感，清晰区分类目 */}
+      <span aria-hidden className={`pointer-events-none h-1.5 w-full bg-gradient-to-r ${gradient}`} />
+
       <button
         type="button"
         data-testid={testId}
         aria-label={`${module.title}（长按 1.5 秒，需家长或老师验证）`}
-        title="长按 1.5 秒进入 · 需家长或老师验证"
         onContextMenu={(e) => e.preventDefault()}
         style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
         onPointerDown={toCard.onPointerDown}
@@ -121,69 +127,65 @@ function GatedLessonCard({
           }
         }}
         onClick={toCard.onClick}
-        className={`relative flex min-h-14 select-none items-center gap-3.5 overflow-hidden rounded-[28px] p-4 text-left transition active:scale-[0.99] ${
-          unlocked
-            ? `bg-gradient-to-r ${gradient} text-white shadow-md`
-            : 'border-2 border-slate-200/90 bg-white text-slate-800 shadow-sm hover:border-slate-300'
-        }`}
+        className="group relative flex min-h-14 w-full flex-1 select-none flex-col gap-2.5 p-4 text-left text-slate-800 transition hover:bg-slate-50/60"
       >
-        <span
-          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-3xl ${
-            unlocked ? 'bg-white/20' : `${module.accent.icon}`
-          }`}
-          aria-hidden
-        >
-          {module.emoji}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-extrabold">{module.title}</span>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                unlocked ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {unlocked ? `🔓 已解锁 · 剩 ${left} 分` : '🔒 长按 1.5 秒'}
+        {/* 第一行：紧凑图标 + 标题 + 轻巧导航箭头，去掉每张卡重复的「长按 1.5s」噪点 */}
+        <div className="flex w-full items-center gap-2.5">
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl ${module.accent.icon} ring-1 ring-black/5`}
+            aria-hidden
+          >
+            {module.emoji}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-base font-black tracking-tight text-slate-800">{module.title}</div>
+          </div>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition group-hover:translate-x-0.5 ${
+              unlocked ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+            }`}
+            aria-hidden
+          >
+            <span>全部目标</span>
+            <span>→</span>
+          </span>
+        </div>
+
+        {/**
+         * 第二行整行铺满：长按/误触临时提示 > 下次练什么 > 模块介绍。
+         */}
+        {toCard.press.pressing || toCard.hint ? (
+          <div
+            className={`w-full truncate rounded-xl px-2.5 py-1.5 text-xs font-bold ${
+              toCard.press.pressing
+                ? `${module.accent.soft} ${module.accent.text}`
+                : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            {toCard.press.pressing ? '别松手，马上进入验证…' : '为防孩子误触，请长按 1.5 秒进入验证'}
+          </div>
+        ) : next ? (
+          <div
+            data-testid={`${testId}-next`}
+            className="flex w-full items-center gap-1.5 rounded-xl bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200/60"
+          >
+            <span aria-hidden>🎯</span>
+            <span className="truncate">下次练 {next.label}</span>
+            <span className="ml-auto shrink-0 text-[11px] font-semibold text-slate-400">
+              {/* 有上一次的成绩就报成绩，没有才报难度——练过之后更需要知道进度 */}
+              {next.last ? `上次 ${next.last}` : next.meta}
             </span>
           </div>
-          {/**
-           * 第二行三选一：长按/误触的临时提示 > 下次练什么 > 模块介绍。
-           * 练过之后「下次练什么」比宣传语有用，所以让它顶掉那行，
-           * 不再多占一行——三列卡本来就只有 250px 宽，叠四行会挤到看不清。
-           */}
-          {toCard.press.pressing || toCard.hint ? (
-            <div
-              className={`mt-0.5 truncate text-sm font-bold ${
-                toCard.press.pressing ? (unlocked ? 'text-white' : module.accent.text) : 'text-amber-600'
-              }`}
-            >
-              {toCard.press.pressing ? '别松手，马上进入验证…' : '为防孩子误触，请长按 1.5 秒进入验证'}
-            </div>
-          ) : next ? (
-            <div
-              data-testid={`${testId}-next`}
-              className={`mt-1 flex items-center gap-1.5 text-xs font-bold ${unlocked ? 'text-white' : 'text-slate-600'}`}
-            >
-              <span aria-hidden>🎯</span>
-              <span className="truncate">下次练 {next.label}</span>
-              <span className={`ml-auto shrink-0 text-[11px] font-semibold ${unlocked ? 'text-white/70' : 'text-slate-400'}`}>
-                {/* 有上一次的成绩就报成绩，没有才报难度——练过之后更需要知道进度 */}
-                {next.last ? `上次 ${next.last}` : next.meta}
-              </span>
-            </div>
-          ) : (
-            <div className={`mt-0.5 truncate text-sm ${unlocked ? 'text-white/90' : 'text-slate-500'}`}>
-              {module.tagline}
-            </div>
-          )}
-        </div>
-        <span className={`text-xl font-extrabold ${unlocked ? 'text-white' : 'text-slate-300'}`} aria-hidden>
-          →
-        </span>
-        <LongPressRing pressing={toCard.press.pressing} className="rounded-[28px]" />
+        ) : (
+          <div className="w-full truncate rounded-xl bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-500">
+            {module.tagline}
+          </div>
+        )}
+
+        <LongPressRing pressing={toCard.press.pressing} className="rounded-none" />
       </button>
 
-      {/* 知道要练哪条就不用先进列表再点一次。全稳了时 path 就是列表页，那和点卡片重复，不显示 */}
+      {/* 底部一体直达条：与主卡无缝衔接，不再飘在外面 */}
       {next && next.path !== module.basePath && (
         <button
           type="button"
@@ -193,7 +195,6 @@ function GatedLessonCard({
               ? `直接开始练 ${next.label}`
               : `直接开始练 ${next.label}（长按 1.5 秒，需家长或老师验证）`
           }
-          title={unlocked ? `直接开始练 ${next.label}` : '长按 1.5 秒进入 · 需家长或老师验证'}
           onContextMenu={(e) => e.preventDefault()}
           style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
           onPointerDown={toDirect.onPointerDown}
@@ -201,21 +202,26 @@ function GatedLessonCard({
           onPointerCancel={toDirect.press.cancel}
           onLostPointerCapture={toDirect.press.cancel}
           onClick={toDirect.onClick}
-          className={`relative mt-1.5 flex h-12 select-none items-center justify-center gap-1.5 overflow-hidden rounded-2xl px-3 text-xs font-bold transition active:scale-[0.99] ${
+          className={`relative flex h-12 w-full select-none items-center justify-between gap-2 border-t px-4 text-xs font-extrabold transition ${
             unlocked
-              ? 'bg-white text-sky-600 shadow-sm ring-1 ring-slate-200 hover:ring-slate-300'
-              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              ? 'border-emerald-100 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-50'
+              : 'border-slate-100 bg-slate-50/80 text-slate-600 hover:bg-slate-100/80'
           }`}
         >
-          <span aria-hidden>{unlocked ? '⚡' : '🔒'}</span>
-          <span className={`truncate ${toDirect.hint ? 'text-amber-600' : ''}`}>
-            {toDirect.press.pressing
-              ? '别松手，马上进入验证…'
-              : toDirect.hint
-                ? '为防孩子误触，请长按 1.5 秒'
-                : `直接练 · ${next.label}`}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span aria-hidden>{unlocked ? '⚡' : '🔒'}</span>
+            <span className={`truncate ${toDirect.hint ? 'text-amber-600' : ''}`}>
+              {toDirect.press.pressing
+                ? '别松手，马上进入验证…'
+                : toDirect.hint
+                  ? '为防孩子误触，请长按 1.5 秒'
+                  : `直接开始 · ${next.label}`}
+            </span>
           </span>
-          <LongPressRing pressing={toDirect.press.pressing} className="rounded-2xl" />
+          <span className="shrink-0 opacity-60" aria-hidden>
+            →
+          </span>
+          <LongPressRing pressing={toDirect.press.pressing} className="rounded-b-[20px]" />
         </button>
       )}
 
@@ -240,6 +246,9 @@ export default function KidHome() {
   const navigate = useNavigate();
   const { companions, companionsLoading, memory, aiConfigured, aiConfigChecked } = useKid();
   const [gateOpen, setGateOpen] = useState(false);
+  const [, setLessonLockTick] = useState(0);
+  const lessonUnlocked = isLessonAreaUnlocked();
+  const lessonLeft = lessonUnlocked ? lessonUnlockLeftMinutes() : 0;
   const name = memory.nickname || '小朋友';
 
   /**
@@ -260,156 +269,364 @@ export default function KidHome() {
 
   return (
     <div className="flex-1 overflow-y-auto px-5 pb-[max(32px,env(safe-area-inset-bottom))] pt-2">
-      <h1 className="mb-5 text-center text-3xl font-extrabold text-slate-800">
-        嗨，{name}！今天想和谁玩？
-      </h1>
+      <div className="mx-auto max-w-5xl">
+        {/* 顶部问候区：精简高度，把主视觉留给下方核心入口 */}
+        <header className="mb-5 flex flex-col items-center text-center">
+          <h1 className="text-3xl font-black tracking-tight text-slate-800">
+            嗨，{name}！今天想怎么玩？
+          </h1>
+        </header>
 
-      {aiConfigChecked && !aiConfigured && (
-        <div
-          data-testid="setup-guide-card"
-          className="mx-auto mb-5 flex max-w-5xl flex-wrap items-center justify-between gap-4 rounded-[32px] border-2 border-amber-300 bg-white p-5 shadow-md"
-        >
-          <div className="min-w-0 flex-1">
-            <div className="text-xl font-extrabold text-slate-800">🔑 欢迎！请爸爸妈妈先花 1 分钟配置服务</div>
-            <p className="mt-1 text-base text-slate-500">
-              只需填入 1 个千问 Token Plan Key，就能一次开启伙伴聊天、语音朗读、魔法画室与绘本共创。
-            </p>
-          </div>
-          <button
-            type="button"
-            data-testid="go-quick-setup"
-            onClick={() => {
-              unlockParentArea();
-              navigate('/parent');
-            }}
-            className="flex h-14 shrink-0 items-center gap-2 rounded-2xl bg-amber-400 px-6 text-lg font-extrabold text-white shadow-sm active:scale-[0.98]"
+        {aiConfigChecked && !aiConfigured && (
+          <div
+            data-testid="setup-guide-card"
+            className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[28px] border-2 border-amber-300 bg-white p-5 shadow-md"
           >
-            去一键配置 →
-          </button>
-        </div>
-      )}
-
-      {/* 儿童创意玩耍主力入口：绘本魔法屋 & 魔法画室 */}
-      <div className="mx-auto mb-5 grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
-        <Link
-          to="/books"
-          data-testid="books-card"
-          className="flex items-center gap-4 rounded-[32px] bg-gradient-to-r from-violet-400 to-fuchsia-400 p-5 text-white shadow-lg transition hover:shadow-xl active:scale-[0.99]"
-        >
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-4xl" aria-hidden>
-            📖
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-2xl font-extrabold">绘本魔法屋</div>
-            <div className="mt-0.5 text-sm opacity-95">共创 4 页中英双语有声绘本</div>
-          </div>
-          <span className="text-2xl font-extrabold" aria-hidden>→</span>
-        </Link>
-
-        <Link
-          to="/draw"
-          data-testid="draw-card"
-          className="flex items-center gap-4 rounded-[32px] bg-gradient-to-r from-sky-400 to-cyan-500 p-5 text-white shadow-lg transition hover:shadow-xl active:scale-[0.99]"
-        >
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-4xl" aria-hidden>
-            🎨
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-2xl font-extrabold">魔法画室</div>
-            <div className="mt-0.5 text-sm opacity-95">说话与涂鸦变成绘本插画</div>
-          </div>
-          <span className="text-2xl font-extrabold" aria-hidden>→</span>
-        </Link>
-      </div>
-
-      <Link
-        to={`/chat/${PLAYGROUND_CHAT_ID}`}
-        data-testid="playground-card"
-        className="mx-auto mb-5 flex max-w-5xl items-center gap-4 rounded-[32px] bg-gradient-to-r from-amber-300 to-orange-300 p-5 text-white shadow-lg active:scale-[0.99]"
-      >
-        <div className="flex -space-x-4">
-          {companions.map((c) => (
-            <CompanionAvatar key={c.member.id} companion={c} size={64} />
-          ))}
-        </div>
-        <div className="min-w-0">
-          <div className="text-2xl font-extrabold">小伙伴乐园</div>
-          <div className="text-base opacity-90">大家一起聊天，谁最懂就谁来回答</div>
-        </div>
-        <span className="ml-auto text-4xl" aria-hidden>🎪</span>
-      </Link>
-
-      {companionsLoading && companions.length === 0 ? (
-        <p className="text-center text-lg text-slate-500">小伙伴们正在赶来……</p>
-      ) : (
-        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-4 lg:grid-cols-4">
-          {companions.map((c) => (
-            <Link
-              key={c.member.id}
-              to={`/chat/${c.member.id}`}
-              data-testid={`companion-card-${c.member.id}`}
-              className="flex flex-col items-center gap-3 rounded-[32px] border-4 bg-white p-5 text-center shadow-md active:scale-[0.98]"
-              style={{ borderColor: `${c.meta.color}55` }}
+            <div className="min-w-0 flex-1">
+              <div className="text-xl font-extrabold text-slate-800">🔑 欢迎！请爸爸妈妈先花 1 分钟配置服务</div>
+              <p className="mt-1 text-base text-slate-500">
+                只需填入 1 个千问 Token Plan Key，就能一次开启伙伴聊天、语音朗读、魔法画室与绘本共创。
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="go-quick-setup"
+              onClick={() => {
+                unlockParentArea();
+                navigate('/parent');
+              }}
+              className="flex h-14 shrink-0 items-center gap-2 rounded-2xl bg-amber-400 px-6 text-lg font-extrabold text-white shadow-sm active:scale-[0.98]"
             >
-              <CompanionAvatar companion={c} size={112} />
-              <div className="text-2xl font-extrabold" style={{ color: c.meta.color }}>
-                {c.meta.emoji} {c.member.name}
-              </div>
-              <div className="text-base leading-snug text-slate-500">{c.member.description}</div>
-              <div className="rounded-full px-3 py-1 text-sm font-medium" style={{ background: `${c.meta.color}18`, color: c.meta.color }}>
-                “{c.meta.catchphrase}”
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      <Link
-        to="/games"
-        className="mx-auto mt-5 flex max-w-5xl items-center justify-center gap-3 rounded-[32px] bg-white/80 p-5 text-2xl font-bold text-sky-600 shadow-md"
-      >
-        <span aria-hidden>🎲</span> 和小伙伴玩游戏
-      </Link>
-
-      {/* 成人带练训练专区：视觉与孩子娱乐区分隔，避免孩子随手点入打乱课堂账本 */}
-      <section
-        aria-label="老师与家长带练专区"
-        className="mx-auto mt-6 max-w-5xl rounded-[32px] border-2 border-slate-200/80 bg-white/75 p-4 shadow-sm backdrop-blur"
-      >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2 text-base font-extrabold text-slate-700">
-            <span aria-hidden>👩‍🏫</span>
-            <span>老师 / 家长带练专区</span>
+              去一键配置 →
+            </button>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">
-            需长按 1.5 秒并验证进入 · 防孩子误触
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <GatedLessonCard
-            module={EXPRESSION_MODULE}
-            gradient="from-rose-400 to-orange-400"
-            testId="expression-card"
-            next={nextUps.expression}
-          />
-          <GatedLessonCard
-            module={COGNITION_MODULE}
-            gradient="from-indigo-400 to-violet-500"
-            testId="cognition-card"
-            next={nextUps.cognition}
-          />
-          <GatedLessonCard module={LIFE_MODULE} gradient="from-sky-400 to-teal-400" testId="life-card" next={nextUps.life} />
-        </div>
-      </section>
+        )}
 
-      <button
-        type="button"
-        data-testid="parent-entry"
-        onClick={() => setGateOpen(true)}
-        className="mx-auto mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-slate-400 transition hover:bg-white/70 hover:text-slate-600"
-      >
-        <span aria-hidden>⚙️</span> 家长中心（需家长验证）
-      </button>
+        {/* 第一区：语音互动主舞台（左大右双 Bento 对齐排版） */}
+        <section aria-label="语音互动游乐区" className="mb-6">
+          <div className="mb-2.5 flex items-center gap-2 px-1">
+            <span className="text-sm font-black tracking-wide text-slate-600">✨ 语音互动游乐区</span>
+            <span className="rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700">
+              开口就能玩
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* 左 7 列：游戏游乐场主卡 */}
+            {companionsLoading && companions.length === 0 ? (
+              <div className="flex min-h-[240px] items-center justify-center rounded-[32px] border-2 border-amber-200/80 bg-amber-50/50 p-6 text-lg text-slate-500 lg:col-span-7">
+                小伙伴们正在赶来……
+              </div>
+            ) : (
+              <Link
+                to={`/chat/${PLAYGROUND_CHAT_ID}`}
+                data-testid="playground-card"
+                className="group relative flex flex-col justify-between gap-4 overflow-hidden rounded-[32px] border-2 border-amber-200/90 bg-gradient-to-br from-amber-50 via-orange-50/80 to-rose-50/75 p-5 shadow-[0_6px_0_0_rgba(251,191,36,0.22),0_12px_24px_-8px_rgba(245,158,11,0.18)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_0_0_rgba(251,191,36,0.25),0_16px_28px_-8px_rgba(245,158,11,0.24)] active:translate-y-0.5 sm:p-6 lg:col-span-7"
+              >
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-300/20 blur-2xl"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -bottom-12 left-1/3 h-32 w-32 rounded-full bg-rose-300/15 blur-2xl"
+                />
+
+                {/* 顶行：标题 + 标签 + 伙伴头像托盘 */}
+                <div className="relative flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-2xl font-black tracking-tight text-amber-950 sm:text-[26px]">
+                        🎪 游戏游乐场
+                      </span>
+                      <span className="rounded-full bg-amber-400/20 px-3 py-0.5 text-xs font-extrabold text-amber-800 ring-1 ring-amber-300/60">
+                        边聊边玩
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-medium leading-relaxed text-amber-900/75 sm:text-[15px]">
+                      吹泡泡、躲猫猫、假装变变变、搭高楼，和小伙伴一起开心玩！
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center rounded-[22px] bg-white/85 px-2.5 py-2 shadow-inner ring-1 ring-amber-200/70">
+                    <div className="flex -space-x-2.5">
+                      {companions.map((c) => (
+                        <div key={c.member.id} className="rounded-full ring-2 ring-white">
+                          <CompanionAvatar companion={c} size={50} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 底行：4 大互动类目标签 + 主按钮 */}
+                <div className="relative flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                    {companions.map((c) => (
+                      <span
+                        key={c.member.id}
+                        className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold shadow-sm ring-1 ring-black/5"
+                        style={{ color: c.meta.color }}
+                      >
+                        <span aria-hidden>{c.meta.emoji}</span>
+                        <span>{c.member.name}</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  <span
+                    aria-hidden
+                    className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 px-5 text-sm font-extrabold text-white shadow-md shadow-amber-300/40 transition group-hover:translate-x-0.5"
+                  >
+                    去玩耍 <span className="text-base">→</span>
+                  </span>
+                </div>
+              </Link>
+            )}
+
+            {/* 右 5 列：音乐对唱屋 & 一起读书角上下等高堆叠 */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+              <Link
+                to={`/chat/${MUSIC_CHAT_ID}`}
+                data-testid="music-duet-card"
+                className="group relative flex items-center gap-3.5 overflow-hidden rounded-[28px] border-2 border-emerald-200/90 bg-gradient-to-br from-emerald-50 via-teal-50/75 to-cyan-50/70 p-4 shadow-[0_6px_0_0_rgba(52,211,153,0.22),0_10px_20px_-8px_rgba(16,185,129,0.18)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_0_0_rgba(52,211,153,0.25),0_14px_24px_-8px_rgba(16,185,129,0.24)] active:translate-y-0.5"
+              >
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -right-3 -top-4 select-none text-6xl font-black text-emerald-300/25"
+                >
+                  ♫
+                </span>
+                <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-white/90 p-1.5 shadow-sm ring-2 ring-emerald-200/70">
+                  <img
+                    src="/img/kids/music-duet.svg"
+                    alt="音乐对唱屋"
+                    className="h-full w-full rounded-full object-cover"
+                    draggable={false}
+                  />
+                </div>
+                <div className="relative min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-lg font-black tracking-tight text-emerald-950 sm:text-xl">音乐对唱屋</span>
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800 ring-1 ring-emerald-300/50">
+                      你唱我接
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs font-medium text-emerald-900/70 sm:text-sm">
+                    唱一句儿歌，我接下一句
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700 shadow-sm ring-1 ring-emerald-200/60">
+                      🎤 声音对唱
+                    </span>
+                    <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-extrabold text-teal-700 shadow-sm ring-1 ring-teal-200/60">
+                      🎹 听曲调
+                    </span>
+                  </div>
+                </div>
+                <span
+                  aria-hidden
+                  className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-base font-extrabold text-white shadow-md shadow-emerald-300/40 transition group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
+              </Link>
+
+              <Link
+                to={`/chat/${READING_CHAT_ID}`}
+                data-testid="reading-corner-card"
+                className="group relative flex items-center gap-3.5 overflow-hidden rounded-[28px] border-2 border-sky-200/90 bg-gradient-to-br from-sky-50 via-blue-50/75 to-indigo-50/65 p-4 shadow-[0_6px_0_0_rgba(56,189,248,0.22),0_10px_20px_-8px_rgba(14,165,233,0.18)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_0_0_rgba(56,189,248,0.25),0_14px_24px_-8px_rgba(14,165,233,0.24)] active:translate-y-0.5"
+              >
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -right-2 -top-4 select-none text-6xl font-black text-sky-300/25"
+                >
+                  ✦
+                </span>
+                <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-white/90 p-1.5 shadow-sm ring-2 ring-sky-200/70">
+                  <img
+                    src="/img/kids/reading-corner.svg"
+                    alt="一起读书角"
+                    className="h-full w-full rounded-full object-cover"
+                    draggable={false}
+                  />
+                </div>
+                <div className="relative min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-lg font-black tracking-tight text-sky-950 sm:text-xl">一起读书角</span>
+                    <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-extrabold text-sky-800 ring-1 ring-sky-300/50">
+                      宝贝自己读
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs font-medium text-sky-900/70 sm:text-sm">
+                    当小主播逐句读，伙伴认真听
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-extrabold text-sky-700 shadow-sm ring-1 ring-sky-200/60">
+                      📖 逐句跟读
+                    </span>
+                    <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-extrabold text-indigo-600 shadow-sm ring-1 ring-indigo-200/60">
+                      📷 拍书来读
+                    </span>
+                  </div>
+                </div>
+                <span
+                  aria-hidden
+                  className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-blue-500 text-base font-extrabold text-white shadow-md shadow-sky-300/40 transition group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 第二区：创意创作与益智小游戏（统一 3 列等宽网格） */}
+        <section aria-label="创意与小游戏" className="mb-6">
+          <div className="mb-2.5 flex items-center gap-2 px-1">
+            <span className="text-sm font-black tracking-wide text-slate-600">🎨 创意与小游戏</span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Link
+              to="/books"
+              data-testid="books-card"
+              className="group relative flex items-center gap-3.5 overflow-hidden rounded-[28px] bg-gradient-to-br from-violet-400 to-fuchsia-500 p-4 text-white shadow-[0_6px_0_0_rgba(168,85,247,0.22),0_10px_20px_-8px_rgba(168,85,247,0.3)] transition duration-200 hover:-translate-y-0.5 active:translate-y-0.5"
+            >
+              <span
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl backdrop-blur-sm"
+                aria-hidden
+              >
+                📖
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-xl font-black tracking-tight">绘本魔法屋</div>
+                <div className="mt-0.5 truncate text-xs font-medium text-white/90">共创 4 页中英双语有声绘本</div>
+              </div>
+              <span className="text-xl font-extrabold opacity-85 transition group-hover:translate-x-0.5" aria-hidden>
+                →
+              </span>
+            </Link>
+
+            <Link
+              to="/draw"
+              data-testid="draw-card"
+              className="group relative flex items-center gap-3.5 overflow-hidden rounded-[28px] bg-gradient-to-br from-sky-400 to-cyan-500 p-4 text-white shadow-[0_6px_0_0_rgba(14,165,233,0.22),0_10px_20px_-8px_rgba(6,182,212,0.3)] transition duration-200 hover:-translate-y-0.5 active:translate-y-0.5"
+            >
+              <span
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl backdrop-blur-sm"
+                aria-hidden
+              >
+                🎨
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-xl font-black tracking-tight">魔法画室</div>
+                <div className="mt-0.5 truncate text-xs font-medium text-white/90">说话与涂鸦变成绘本插画</div>
+              </div>
+              <span className="text-xl font-extrabold opacity-85 transition group-hover:translate-x-0.5" aria-hidden>
+                →
+              </span>
+            </Link>
+
+            <Link
+              to="/games"
+              className="group relative flex items-center gap-3.5 overflow-hidden rounded-[28px] bg-gradient-to-br from-rose-400 to-amber-400 p-4 text-white shadow-[0_6px_0_0_rgba(251,113,133,0.22),0_10px_20px_-8px_rgba(244,63,94,0.28)] transition duration-200 hover:-translate-y-0.5 active:translate-y-0.5"
+            >
+              <span
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl backdrop-blur-sm"
+                aria-hidden
+              >
+                🎲
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-xl font-black tracking-tight">益智小游戏</div>
+                <div className="mt-0.5 truncate text-xs font-medium text-white/90">找不同、消消乐、五子棋、拼图</div>
+              </div>
+              <span className="text-xl font-extrabold opacity-85 transition group-hover:translate-x-0.5" aria-hidden>
+                →
+              </span>
+            </Link>
+          </div>
+        </section>
+
+        {/* 明确分区线：把「儿童玩耍区」与「成人带练工具区」彻底拉开 */}
+        <div className="my-6 flex items-center gap-3 px-2" aria-hidden>
+          <span className="h-px flex-1 bg-slate-200/90" />
+          <span className="text-[11px] font-extrabold tracking-wider text-slate-400">
+            以下为老师与家长专用带练工具
+          </span>
+          <span className="h-px flex-1 bg-slate-200/90" />
+        </div>
+
+        {/* 第三区：成人带练训练专区（冷静灰白工具台，和上方多彩童趣区完全区分） */}
+        <section
+          aria-label="老师与家长带练专区"
+          className="rounded-[28px] border border-slate-200/90 bg-slate-100/75 p-5 shadow-inner"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-base text-white shadow-sm"
+              >
+                👩‍🏫
+              </span>
+              <div>
+                <div className="text-base font-black tracking-tight text-slate-800">老师 / 家长带练专区</div>
+                <div className="text-xs font-medium text-slate-500">
+                  {lessonUnlocked
+                    ? '已解锁 · 单击卡片看目标列表，或点底栏直接开始练'
+                    : '长按任意卡片或直达条 1.5 秒验证进入 · 防孩子误触'}
+                </div>
+              </div>
+            </div>
+            {lessonUnlocked ? (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-10 items-center gap-1 rounded-full bg-emerald-50 px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200/80">
+                  <span aria-hidden>🔓</span> 已解锁 · 剩 {lessonLeft} 分
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    lockLessonArea();
+                    setLessonLockTick((n) => n + 1);
+                  }}
+                  className="flex h-12 items-center gap-1.5 rounded-full bg-slate-800 px-4 text-xs font-extrabold text-white shadow-sm transition hover:bg-slate-700 active:scale-[0.98]"
+                >
+                  <span aria-hidden>🔒</span> 立即上锁
+                </button>
+              </div>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-bold text-slate-500 shadow-sm">
+                <span aria-hidden>🛡️</span> 长按 1.5 秒验证进入
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+            <GatedLessonCard
+              module={EXPRESSION_MODULE}
+              gradient="from-rose-400 to-orange-400"
+              testId="expression-card"
+              next={nextUps.expression}
+            />
+            <GatedLessonCard
+              module={COGNITION_MODULE}
+              gradient="from-indigo-400 to-violet-500"
+              testId="cognition-card"
+              next={nextUps.cognition}
+            />
+            <GatedLessonCard module={LIFE_MODULE} gradient="from-sky-400 to-teal-400" testId="life-card" next={nextUps.life} />
+          </div>
+        </section>
+
+        <button
+          type="button"
+          data-testid="parent-entry"
+          onClick={() => setGateOpen(true)}
+          className="mx-auto mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-slate-400 transition hover:bg-white/70 hover:text-slate-600"
+        >
+          <span aria-hidden>⚙️</span> 家长中心（需家长验证）
+        </button>
+      </div>
 
       {gateOpen && (
         <ParentGateDialog

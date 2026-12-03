@@ -37,24 +37,33 @@ export default function KidStorybooks() {
         <Link
           to="/books/new"
           data-testid="create-book-cta"
-          className="flex items-center gap-4 rounded-[32px] bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 p-6 text-white shadow-lg transition active:scale-[0.99]"
+          className="group relative flex items-center gap-4 overflow-hidden rounded-[32px] bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 p-6 text-white shadow-[0_6px_0_0_rgba(168,85,247,0.22),0_14px_28px_-10px_rgba(192,38,211,0.38)] transition duration-200 hover:-translate-y-0.5 active:translate-y-0.5"
         >
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-4xl" aria-hidden>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl"
+          />
+          <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[22px] bg-white/20 text-4xl ring-1 ring-white/30 backdrop-blur-sm" aria-hidden>
             ✨
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-2xl font-extrabold">一起创作新绘本</div>
-            <div className="mt-1 text-base opacity-95">选主角、挑画风、说剧情，4 页就能装订成一本有声绘本！</div>
+          <div className="relative min-w-0 flex-1">
+            <div className="text-2xl font-black tracking-tight">一起创作新绘本</div>
+            <div className="mt-1 text-sm font-medium opacity-95 sm:text-base">选主角、挑画风、说剧情，4 页就能装订成一本有声绘本！</div>
           </div>
-          <span className="text-3xl font-extrabold" aria-hidden>→</span>
+          <span
+            className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/25 text-2xl font-extrabold ring-1 ring-white/30 transition group-hover:translate-x-0.5"
+            aria-hidden
+          >
+            →
+          </span>
         </Link>
 
         <div>
-          <h2 className="mb-4 text-2xl font-extrabold text-slate-800">📚 我的绘本书架（{books.length}）</h2>
+          <h2 className="mb-4 text-xl font-black tracking-tight text-slate-800">📚 我的绘本书架（{books.length}）</h2>
           {loading ? (
             <p className="py-8 text-center text-lg text-slate-400">正在整理书架……</p>
           ) : books.length === 0 ? (
-            <div className="rounded-[32px] bg-white/80 p-10 text-center shadow-sm">
+            <div className="rounded-[32px] border-2 border-dashed border-amber-200/80 bg-white/80 p-10 text-center shadow-sm">
               <div className="text-5xl" aria-hidden>🧚📖</div>
               <p className="mt-3 text-lg font-bold text-slate-600">书架还是空的，快来和故事精灵编第一本绘本吧！</p>
             </div>
@@ -65,29 +74,32 @@ export default function KidStorybooks() {
                 const styleMeta = getArtStyle(book.style);
                 const animStats = countAnimatedSlides(book);
                 return (
-                  <div key={book.id} className="flex flex-col overflow-hidden rounded-[28px] bg-white shadow-md">
+                  <div
+                    key={book.id}
+                    className="flex flex-col overflow-hidden rounded-[28px] border-2 border-slate-200/70 bg-white shadow-[0_6px_18px_-8px_rgba(15,23,42,0.12)] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                  >
                     <Link to={`/books/${book.id}`} className="group relative block overflow-hidden bg-amber-50">
                       {book.coverPath ? (
                         <img
                           src={resolveArtworkSrc(book.coverPath)}
                           alt={book.title}
-                          className="h-52 w-full object-cover transition group-hover:scale-[1.02]"
+                          className="h-52 w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                         />
                       ) : (
                         <div className="flex h-52 items-center justify-center text-5xl">📖</div>
                       )}
                       {animStats.animated > 0 && (
-                        <span className="absolute right-3 top-3 rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-xs font-extrabold text-white shadow">
+                        <span className="absolute right-3 top-3 rounded-full bg-emerald-500/95 px-2.5 py-0.5 text-xs font-extrabold text-white shadow">
                           🎬 动画 {animStats.animated}/{animStats.total}
                         </span>
                       )}
                     </Link>
                     <div className="flex flex-1 flex-col gap-2 p-4">
-                      <Link to={`/books/${book.id}`} className="text-xl font-extrabold text-slate-800 hover:text-amber-600">
+                      <Link to={`/books/${book.id}`} className="text-xl font-black text-slate-800 hover:text-amber-600">
                         《{book.title}》
                       </Link>
                       <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
-                        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
+                        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 ring-1 ring-amber-200/60">
                           作者：{book.author || '小朋友'}
                         </span>
                         <span>{styleMeta.emoji} {styleMeta.label}</span>
@@ -96,15 +108,17 @@ export default function KidStorybooks() {
                       <div className="mt-auto flex gap-2 pt-2">
                         <Link
                           to={`/books/${book.id}`}
-                          className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-amber-400 text-base font-bold text-white"
+                          className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-base font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99]"
                         >
                           📖 打开阅读
                         </Link>
                         <button
                           type="button"
                           onClick={() => void handleDelete(book.id)}
-                          className={`flex h-12 items-center justify-center rounded-2xl px-4 text-sm font-bold ${
-                            confirmDeleteId === book.id ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-500'
+                          className={`flex h-12 items-center justify-center rounded-2xl px-4 text-sm font-bold transition ${
+                            confirmDeleteId === book.id
+                              ? 'bg-rose-500 text-white'
+                              : 'border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
                           }`}
                         >
                           {confirmDeleteId === book.id ? '确认删' : '删除'}

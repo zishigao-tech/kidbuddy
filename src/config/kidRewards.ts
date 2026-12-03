@@ -33,9 +33,10 @@ export const badgeDefinitions: BadgeDefinition[] = [
   { id: 'star_10', name: '星星收集者', emoji: '⭐', description: '收集 10 颗星星', earned: (s) => s.stars >= 10 },
   { id: 'star_50', name: '星光闪闪', emoji: '🌟', description: '收集 50 颗星星', earned: (s) => s.stars >= 50 },
   { id: 'animal_expert', name: '动物小专家', emoji: '🦁', description: '猜动物通过第 3 关', earned: (s) => (s.bestLevel.guess_animal ?? 0) >= 3 },
-  { id: 'chain_master', name: '接龙小能手', emoji: '🔗', description: '词语接龙通过第 3 关', earned: (s) => (s.bestLevel.word_chain ?? 0) >= 3 },
-  { id: 'storyteller', name: '故事大王', emoji: '📖', description: '故事接龙通过第 3 关', earned: (s) => (s.bestLevel.story_chain ?? 0) >= 3 },
+  { id: 'spot_eagle', name: '火眼金睛', emoji: '🔍', description: '找不同通过第 3 关', earned: (s) => (s.bestLevel.spot_diff ?? 0) >= 3 },
+  { id: 'match_star', name: '消除小达人', emoji: '🍬', description: '消消乐通过第 3 关', earned: (s) => (s.bestLevel.match_three ?? 0) >= 3 },
   { id: 'puzzle_eye', name: '拼图眼力', emoji: '🧩', description: '拼图通过第 3 关', earned: (s) => (s.bestLevel.puzzle ?? 0) >= 3 },
+  { id: 'gomoku_star', name: '小棋手', emoji: '⚫', description: '五子棋通过第 3 关', earned: (s) => (s.bestLevel.gomoku ?? 0) >= 3 },
 ];
 
 const REWARDS_KEY = 'kid_rewards';

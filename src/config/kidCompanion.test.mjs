@@ -63,11 +63,11 @@ const { builtinAIMembers } = await importTsModule(new URL('./aiMembers.ts', impo
 {
   const companions = builtinAIMembers;
   const ids = (list) => list.map((c) => c.id);
-  assert.deepEqual(ids(sched.pickCompanions('给我讲个故事吧', companions, 2)), ['kid-story-fairy']);
-  assert.deepEqual(ids(sched.pickCompanions('三加五等于多少', companions, 2)), ['kid-math-bear']);
-  assert.deepEqual(ids(sched.pickCompanions('天空为什么是蓝色的', companions, 2)), ['kid-curious-doctor']);
-  assert.deepEqual(ids(sched.pickCompanions('画画兔，我想画恐龙', companions, 2)), ['kid-drawing-bunny', 'kid-curious-doctor'], 'name mention ranks first');
-  assert.deepEqual(ids(sched.pickCompanions('画画兔，我想画恐龙', companions, 1)), ['kid-drawing-bunny'], 'capped by age profile');
+  assert.deepEqual(ids(sched.pickCompanions('我们玩假装过家家吧', companions, 2)), ['kid-story-fairy']);
+  assert.deepEqual(ids(sched.pickCompanions('把收拾玩具变成生活游戏', companions, 2)), ['kid-math-bear']);
+  assert.deepEqual(ids(sched.pickCompanions('来玩吹泡泡和躲猫猫', companions, 2)), ['kid-curious-doctor']);
+  assert.deepEqual(ids(sched.pickCompanions('轮流合作，我想玩泡泡', companions, 2)), ['kid-drawing-bunny', 'kid-curious-doctor'], 'name mention ranks first');
+  assert.deepEqual(ids(sched.pickCompanions('轮流合作，我想玩泡泡', companions, 1)), ['kid-drawing-bunny'], 'capped by age profile');
 
   const pickedFresh = sched.pickCompanions('嗯嗯', companions, 2, { lastSpeakerIds: ['kid-curious-doctor'], random: () => 0 });
   assert.equal(pickedFresh.length, 1, 'no keyword: exactly one companion answers');

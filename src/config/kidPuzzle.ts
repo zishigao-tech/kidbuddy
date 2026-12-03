@@ -266,20 +266,20 @@ export function sceneDataUrl(scene: PuzzleScene): string {
 
 // ============ 关卡 ============
 
-/** 每关的网格，下标 = 关卡号 - 1 */
-const PUZZLE_GRIDS: Array<[rows: number, cols: number]> = [
-  [2, 2],
-  [2, 3],
-  [3, 3],
-  [3, 4],
-  [4, 4],
-  [4, 5],
-  [4, 5],
-  [5, 5],
-  [5, 5],
-];
+export const MAX_PUZZLE_LEVEL = 49;
 
-export const MAX_PUZZLE_LEVEL = PUZZLE_GRIDS.length;
+const PUZZLE_STAGE_SUFFIXES = ['', ' · 进阶', ' · 挑战', ' · 高手', ' · 达人', ' · 大师'] as const;
+
+/** 49 关阶梯网格：从 2×2 平滑升到 5×5，保证块数单调递增 */
+function puzzleGridFor(level: number): [rows: number, cols: number] {
+  if (level <= 5) return [2, 2];
+  if (level <= 12) return [2, 3];
+  if (level <= 21) return [3, 3];
+  if (level <= 30) return [3, 4];
+  if (level <= 38) return [4, 4];
+  if (level <= 44) return [4, 5];
+  return [5, 5];
+}
 
 /** 小龄孩子最多 12 块，再多容易挫败 */
 const PRESCHOOL_MAX_PIECES = 12;
@@ -299,8 +299,9 @@ export interface PuzzleLevel {
 
 export function puzzleLevelFor(levelNumber: number, band: PuzzleBand = 'school'): PuzzleLevel {
   const level = Math.max(1, Math.min(MAX_PUZZLE_LEVEL, Math.floor(Number(levelNumber) || 1)));
-  const scene = PUZZLE_SCENES[level - 1] || PUZZLE_SCENES[0];
-  const [gridRows, gridCols] = PUZZLE_GRIDS[level - 1];
+  const scene = PUZZLE_SCENES[(level - 1) % PUZZLE_SCENES.length] || PUZZLE_SCENES[0];
+  const stageIdx = Math.min(PUZZLE_STAGE_SUFFIXES.length - 1, Math.floor((level - 1) / PUZZLE_SCENES.length));
+  const [gridRows, gridCols] = puzzleGridFor(level);
   let rows = gridRows;
   let cols = gridCols;
   if (band === 'preschool' && rows * cols > PRESCHOOL_MAX_PIECES) {
@@ -310,9 +311,9 @@ export function puzzleLevelFor(levelNumber: number, band: PuzzleBand = 'school')
   return {
     id: `puzzle-${level}`,
     levelNumber: level,
-    title: scene.name,
+    title: `${scene.name}${PUZZLE_STAGE_SUFFIXES[stageIdx]}`,
     emoji: scene.emoji,
-    difficulty: Math.min(5, 1 + Math.floor((level - 1) / 2)),
+    difficulty: Math.min(5, 1 + Math.floor((level - 1) / 10)),
     rows,
     cols,
     pieces: rows * cols,

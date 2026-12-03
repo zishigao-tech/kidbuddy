@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="假想变变变">
+  <circle cx="64" cy="64" r="64" fill="#EFE0FF"/>
+  <path d="M34 52l12-18 18 14 18-14 12 18-8 10H42z" fill="#FFD166" stroke="#B36BFF" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="34" y="60" width="60" height="40" rx="18" fill="#FFFFFF" stroke="#B36BFF" stroke-width="5"/>
+  <circle cx="51" cy="76" r="4" fill="#5A2D82"/>
+  <circle cx="77" cy="76" r="4" fill="#5A2D82"/>
+  <path d="M56 87c5 5 11 5 16 0" fill="none" stroke="#B36BFF" stroke-width="3.8" stroke-linecap="round"/>
+  <circle cx="43" cy="83" r="4" fill="#FF9FBF" opacity="0.65"/>
+  <circle cx="85" cy="83" r="4" fill="#FF9FBF" opacity="0.65"/>
+  <path d="M98 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#B36BFF"/>
+  <circle cx="28" cy="40" r="4.5" fill="#D29BFF"/>
+</svg>

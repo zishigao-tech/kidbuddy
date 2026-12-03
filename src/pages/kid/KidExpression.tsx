@@ -1,6 +1,6 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { lockLessonArea } from '@/config/lessonGate';
+import { lessonUnlockLeftMinutes, lockLessonArea } from '@/config/lessonGate';
 import {
   MODALITY_LABEL,
   SETTINGS,
@@ -28,6 +28,7 @@ import {
   type TuningBook,
 } from '@/config/targetTuning';
 import { sceneLoad } from '@/config/taskScenes';
+import { loadCustomTasks, tasksWithCustom } from '@/config/customTasks';
 import {
   STABILITY_LABEL,
   bookFileName,
@@ -42,11 +43,86 @@ import {
   type ExpressionSubject,
   type StabilityStatus,
 } from '@/config/kidExpression';
-import { EXPRESSION_MODULE, type LessonModule } from '@/config/lessonModules';
+import { COGNITION_MODULE, EXPRESSION_MODULE, type LessonModule } from '@/config/lessonModules';
+import { LIFE_MODULE } from '@/config/chainModule';
 import { MarkdownExportSheet } from './components/MarkdownExportSheet';
 import { ScoreChip, scoreDotClass } from './components/ScoreChip';
 import { RecordExportSheet } from './components/RecordExportSheet';
 import { useKid } from './KidContext';
+
+const LESSON_NAV_ITEMS = [
+  { path: EXPRESSION_MODULE.basePath, emoji: EXPRESSION_MODULE.emoji, title: EXPRESSION_MODULE.title, activeCls: 'bg-rose-500 text-white shadow-sm' },
+  { path: COGNITION_MODULE.basePath, emoji: COGNITION_MODULE.emoji, title: COGNITION_MODULE.title, activeCls: 'bg-indigo-500 text-white shadow-sm' },
+  { path: LIFE_MODULE.basePath, emoji: LIFE_MODULE.emoji, title: LIFE_MODULE.title, activeCls: 'bg-sky-500 text-white shadow-sm' },
+] as const;
+
+/** 带练区二级菜单公共顶栏：返回首页 + 三大模块一键切换 + 解锁剩余时长 + 跳转记录 + 结束课堂 */
+export function LessonModuleNav({
+  activePath,
+  recordCount,
+  lockButton,
+}: {
+  activePath: string;
+  recordCount: number;
+  lockButton: ReactNode;
+}) {
+  const leftMinutes = lessonUnlockLeftMinutes();
+
+  return (
+    <nav
+      aria-label="带练模块切换"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-[26px] border border-slate-200/80 bg-white/95 p-2 shadow-sm backdrop-blur-md"
+    >
+      <Link
+        to="/"
+        className="flex h-12 shrink-0 items-center gap-1 rounded-2xl bg-slate-100 px-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-200"
+      >
+        <span aria-hidden>←</span>
+        <span>首页</span>
+      </Link>
+
+      <div className="flex h-12 items-center gap-1 rounded-2xl bg-slate-100/90 p-1">
+        {LESSON_NAV_ITEMS.map((item) => {
+          const active = item.path === activePath;
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              aria-current={active ? 'page' : undefined}
+              className={`flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-extrabold transition sm:text-sm ${
+                active ? item.activeCls : 'text-slate-600 hover:bg-white/80 hover:text-slate-800'
+              }`}
+            >
+              <span aria-hidden>{item.emoji}</span>
+              <span>{item.title}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        {leftMinutes > 0 && (
+          <span
+            title="课堂验证有效期内无需重复验证，点右侧「结束课堂」可立即上锁"
+            className="hidden h-12 items-center gap-1 rounded-2xl bg-emerald-50 px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200/70 xl:inline-flex"
+          >
+            <span aria-hidden>🔓</span>
+            <span>剩 {leftMinutes} 分</span>
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => document.getElementById('lesson-records')?.scrollIntoView({ behavior: 'smooth' })}
+          className="flex h-12 items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white px-3.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 sm:text-sm"
+        >
+          <span aria-hidden>📋</span>
+          <span>记录 ({recordCount})</span>
+        </button>
+        {lockButton}
+      </div>
+    </nav>
+  );
+}
 
 // 键挂在模块前缀下：语言表达是 kidbuddy.expression.*，认知是 kidbuddy.cognition.*
 const studentKey = (scope: string) => `${scope}.student`;
@@ -190,6 +266,7 @@ function DifficultyStepper({
 function TargetCard({
   target,
   recommended,
+  isParent,
   book,
   student,
   basePath,
@@ -205,6 +282,7 @@ function TargetCard({
 }: {
   target: ExpressionTarget;
   recommended: boolean;
+  isParent: boolean;
   book: ExpressionBook;
   student: string;
   basePath: string;
@@ -232,8 +310,8 @@ function TargetCard({
   return (
     <div
       data-testid={`expression-target-${target.id}`}
-      className={`relative flex flex-col gap-3 rounded-[28px] border-2 bg-white p-4 shadow-sm transition hover:shadow-md ${
-        recommended ? `${accent.ring} ring-4 ${accent.soft}` : 'border-slate-100 hover:border-slate-200'
+      className={`group relative flex flex-col gap-3 rounded-[26px] border-2 bg-white p-5 shadow-[0_4px_14px_-6px_rgba(15,23,42,0.08)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgba(15,23,42,0.14)] ${
+        recommended ? `${accent.ring} ring-4 ${accent.soft}` : 'border-slate-200/75 hover:border-slate-300/90'
       }`}
     >
       {/*
@@ -244,7 +322,7 @@ function TargetCard({
       <Link
         to={`${basePath}/${target.id}`}
         aria-label={`开始练 ${target.name}`}
-        className="absolute inset-0 z-0 rounded-[28px]"
+        className="absolute inset-0 z-0 rounded-[26px]"
       />
 
       <div className="pointer-events-none relative z-10 flex flex-col gap-3">
@@ -259,7 +337,7 @@ function TargetCard({
                   ? `${settingMeta(scene).label}上第 ${step} 级（全表台阶 ${target.difficulty}），数字越小越容易`
                   : `全表第 ${step} 级（共 ${total} 个目标），数字越小越容易`
               }
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-white shadow-sm ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-sm font-black text-white shadow-sm ${
                 tuned ? `${accent.solid} ring-2 ring-offset-2 ring-amber-300` : accent.solid
               }`}
             >
@@ -327,7 +405,9 @@ function TargetCard({
             )}
             <span
               data-testid={`expression-vbmapp-${target.id}`}
-              className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-bold text-violet-700"
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                isParent ? 'bg-slate-50 text-slate-400' : 'bg-violet-50 text-violet-700'
+              }`}
               title={target.vbMapp.milestone}
             >
               VB-MAPP {target.vbMapp.tag}
@@ -335,15 +415,17 @@ function TargetCard({
           </div>
         </div>
 
-        {/* 底部：成绩条 + 2分标准 + 开始引导 */}
-        <div className="mt-auto space-y-2 pt-1">
+        {/* 底部：成绩条 + 达标标准 + 操作按钮 */}
+        <div className="mt-auto space-y-2.5 pt-1">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50/90 px-3 py-2">
             <ScoreChip score={stat.last} />
             <span className="text-xs font-semibold text-slate-500">已练 {stat.attempts} 次</span>
             <span className="ml-auto truncate text-xs text-slate-400">{historyLine(stat)}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="line-clamp-1 min-w-0 flex-1 text-xs text-slate-400">2 分标准：{target.standard2}</span>
+            <span className="line-clamp-1 min-w-0 flex-1 text-xs text-slate-500">
+              {isParent ? `🎯 做到：${target.standard2}` : `2 分标准：${target.standard2}`}
+            </span>
             <button
               type="button"
               data-testid={`tune-${target.id}`}
@@ -355,17 +437,21 @@ function TargetCard({
                 e.stopPropagation();
                 setOpen((v) => !v);
               }}
-              className="pointer-events-auto flex h-12 shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-bold text-slate-500 ring-1 ring-slate-200 transition hover:bg-slate-50"
+              className={`pointer-events-auto flex h-12 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-bold ring-1 transition hover:bg-slate-50 ${
+                isParent
+                  ? 'bg-slate-50/80 text-slate-400 ring-slate-200/70'
+                  : 'bg-white text-slate-600 ring-slate-200'
+              }`}
             >
               <span aria-hidden>⚙</span>
               调
             </button>
             <span
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold ${
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${
                 recommended ? `${accent.solid} text-white shadow-sm` : `${accent.soft} ${accent.textStrong}`
               }`}
             >
-              {recommended ? '建议先练 →' : '开始 →'}
+              {recommended ? (isParent ? '今天先练 →' : '建议先练 →') : isParent ? '开始练 →' : '开始 →'}
             </span>
           </div>
           {open && (
@@ -545,6 +631,7 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
     return {
       target: t,
       recommended: nextTarget?.id === t.id,
+      isParent: subject === '家长',
       book,
       student,
       basePath: module.basePath,
@@ -555,7 +642,7 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
       baseStep,
       tuned: step !== baseStep,
       scene: activeScene,
-      taskCount: activeScene ? sceneLoad(t.tasks, activeScene) : undefined,
+      taskCount: activeScene ? sceneLoad(tasksWithCustom(t, loadCustomTasks(scope)), activeScene) : undefined,
       onTune: (value: number | null) => tuneStep(t, value),
     };
   };
@@ -565,45 +652,56 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
       className="flex-1 overflow-y-auto px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-2 sm:px-5"
       data-testid="kid-expression-page"
     >
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="mx-auto max-w-5xl space-y-4">
+        <LessonModuleNav
+          activePath={module.basePath}
+          recordCount={mine.length}
+          lockButton={
+            <button
+              type="button"
+              data-testid="lock-lesson"
+              title="锁定课堂入口，孩子需要重新验证才能进来"
+              onClick={() => {
+                lockLessonArea();
+                navigate('/');
+              }}
+              className="flex h-12 items-center gap-1.5 rounded-2xl bg-slate-800 px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-slate-700 active:scale-[0.98] sm:text-sm"
+            >
+              <span aria-hidden>🔒</span>
+              <span>结束课堂</span>
+            </button>
+          }
+        />
+
         {/* 头部 Hero 横幅 + 掌握度进度条 */}
-        <div className={`rounded-[32px] bg-gradient-to-r ${module.headerGradient} p-5 text-white shadow-lg sm:p-6`}>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 flex-1 items-center gap-4">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-4xl" aria-hidden>
+        <div className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br ${module.headerGradient} p-5 text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.26)]`}>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/15 blur-2xl"
+          />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-3xl shadow-inner ring-1 ring-white/30 backdrop-blur-sm" aria-hidden>
                 {module.emoji}
               </span>
               <div className="min-w-0">
-                <h1 className="text-2xl font-extrabold sm:text-3xl">{module.title}</h1>
-                <p className="mt-1 text-sm opacity-95 sm:text-base">{module.tagline}</p>
+                <h1 className="text-2xl font-black tracking-tight sm:text-[26px]">{module.title}</h1>
+                <p className="mt-0.5 text-sm font-medium opacity-95">{module.tagline}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center">
-                <div className="text-2xl font-extrabold leading-tight">{mine.length}</div>
-                <div className="text-[11px] font-medium opacity-90">已记录课时</div>
+              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center ring-1 ring-white/25 backdrop-blur-sm">
+                <div className="text-xl font-black leading-tight">{mine.length}</div>
+                <div className="text-[11px] font-semibold opacity-90">已记录课时</div>
               </div>
-              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center">
-                <div className="text-2xl font-extrabold leading-tight">{stableCount}</div>
-                <div className="text-[11px] font-medium opacity-90">已稳定目标</div>
+              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center ring-1 ring-white/25 backdrop-blur-sm">
+                <div className="text-xl font-black leading-tight">{stableCount}</div>
+                <div className="text-[11px] font-semibold opacity-90">已稳定目标</div>
               </div>
-              <button
-                type="button"
-                data-testid="lock-lesson"
-                title="锁定课堂入口，孩子需要重新验证才能进来"
-                onClick={() => {
-                  lockLessonArea();
-                  navigate('/');
-                }}
-                className="flex h-14 items-center gap-1.5 rounded-2xl bg-white/20 px-4 text-sm font-bold text-white transition hover:bg-white/30 active:scale-[0.98]"
-              >
-                <span aria-hidden>🔒</span>
-                结束课堂
-              </button>
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl bg-white/15 px-4 py-2.5">
+          <div className="relative mt-4 rounded-2xl bg-black/15 px-4 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
             <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
               <span>整体目标掌握度</span>
               <span>
@@ -612,45 +710,58 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/25">
               <div
-                className="h-full rounded-full bg-white transition-all duration-300"
+                className="h-full rounded-full bg-white shadow-sm transition-all duration-300"
                 style={{ width: `${masteryPct}%` }}
               />
             </div>
           </div>
         </div>
 
-        {/* 课堂配置条：学生 + 带练人 + 连续课时号 */}
-        <div className="flex flex-wrap items-center gap-3 rounded-[28px] border border-slate-100 bg-white/95 p-4 shadow-sm">
-          <label className="flex items-center gap-2 text-sm font-bold text-slate-600">
-            <span>孩子</span>
-            <input
-              value={student}
-              onChange={(e) => changeStudent(e.target.value)}
-              data-testid="expression-student"
-              className={`h-12 w-36 rounded-xl border-2 border-slate-200 bg-white px-3 text-base font-bold text-slate-800 outline-none ${module.accent.focusRing}`}
-            />
-          </label>
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
-            <span>这节课谁带</span>
-            <div className="flex overflow-hidden rounded-xl border-2 border-slate-200 bg-slate-50 p-0.5">
-              {(['教师', '家长'] as ExpressionSubject[]).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  data-testid={`expression-subject-${v}`}
-                  onClick={() => changeSubject(v)}
-                  className={`h-12 rounded-lg px-4 text-sm font-bold transition ${
-                    subject === v ? `${module.accent.solid} text-white shadow-sm` : 'text-slate-500'
-                  }`}
-                >
-                  {v === '教师' ? '老师带' : '家长带'}
-                </button>
-              ))}
+        {/* 身份与课堂栏：同时适配「老师专业带练」和「家长居家带练」 */}
+        <div className="space-y-3 rounded-[26px] border border-slate-200/80 bg-white/95 p-4 shadow-[0_4px_14px_-6px_rgba(15,23,42,0.08)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm font-bold text-slate-600">
+              <span>孩子</span>
+              <input
+                value={student}
+                onChange={(e) => changeStudent(e.target.value)}
+                data-testid="expression-student"
+                className={`h-12 w-36 rounded-xl border-2 border-slate-200 bg-white px-3 text-base font-bold text-slate-800 outline-none ${module.accent.focusRing}`}
+              />
+            </label>
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
+              <span>这节课谁带</span>
+              <div className="flex overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5">
+                {(['教师', '家长'] as ExpressionSubject[]).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    data-testid={`expression-subject-${v}`}
+                    onClick={() => changeSubject(v)}
+                    className={`h-12 rounded-xl px-4 text-sm font-extrabold transition ${
+                      subject === v ? `${module.accent.solid} text-white shadow-sm` : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    {v === '教师' ? '👩‍🏫 老师带' : '👨‍👩‍👧 家长带'}
+                  </button>
+                ))}
+              </div>
             </div>
+            <span className={`ml-auto rounded-full ${module.accent.soft} px-3.5 py-1.5 text-xs font-extrabold ${module.accent.textStrong}`}>
+              下一节：第 {nextSessionNo(book, student)} 课时（跨天连续）
+            </span>
           </div>
-          <span className={`ml-auto rounded-full ${module.accent.soft} px-3.5 py-1.5 text-xs font-bold ${module.accent.textStrong}`}>
-            下一节：第 {nextSessionNo(book, student)} 课时（跨天连续）
-          </span>
+          <div
+            className={`rounded-2xl border px-3.5 py-2.5 text-xs font-semibold leading-relaxed ${
+              subject === '家长'
+                ? 'border-amber-200/80 bg-amber-50/75 text-amber-900'
+                : 'border-slate-200/70 bg-slate-50/90 text-slate-600'
+            }`}
+          >
+            {subject === '家长'
+              ? '🏡 家长居家模式：选好「在哪练」（如地面/居家），直接点下方推荐卡片跟着大字口令陪练即可，不需要记专业术语。'
+              : '📋 教师带练模式：支持按场景与学段筛查、点 ⚙ 手调本班台阶排序；底部按目标自动汇总走势并可一键导出 Markdown 课时账本。'}
+          </div>
         </div>
 
         {pendingCount > 0 && (
@@ -661,103 +772,111 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
 
         {/* 本节推荐练目标卡片 */}
         {nextTarget && (
-          <div className={`flex flex-wrap items-center justify-between gap-4 rounded-[28px] border-2 ${module.accent.softBorder} bg-white p-4 shadow-sm`}>
+          <div className={`flex flex-wrap items-center justify-between gap-4 rounded-[28px] border-2 ${module.accent.softBorder} bg-gradient-to-r from-white via-white to-amber-50/40 p-5 shadow-[0_6px_20px_-10px_rgba(15,23,42,0.12)]`}>
             <div className="flex min-w-0 flex-1 items-center gap-3.5">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${module.accent.solid} text-lg font-extrabold text-white shadow-sm`}>
+              <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${module.accent.solid} text-xl font-black text-white shadow-md`}>
                 {nextTarget.difficulty}
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full ${module.accent.soft} px-2.5 py-0.5 text-xs font-extrabold ${module.accent.textStrong}`}>
-                    ✨ 建议本节先练
+                    {subject === '家长' ? '✨ 今天先练这个' : '✨ 建议本节先练'}
                   </span>
                   <span className="font-mono text-xs font-bold text-slate-400">{nextTarget.id}</span>
                   <span className="text-xs font-bold text-slate-400">· {MODALITY_LABEL[nextTarget.modality]}</span>
                 </div>
-                <div className="mt-0.5 truncate text-lg font-extrabold text-slate-800">{nextTarget.name}</div>
-                <p className="truncate text-xs text-slate-500">{nextTarget.summary}</p>
+                <div className="mt-0.5 truncate text-lg font-black text-slate-800">{nextTarget.name}</div>
+                <p className="truncate text-xs font-medium text-slate-500">{nextTarget.summary}</p>
               </div>
             </div>
             <Link
               to={`${module.basePath}/${nextTarget.id}`}
-              className={`flex h-12 shrink-0 items-center gap-1.5 rounded-2xl ${module.accent.solid} px-5 text-sm font-extrabold text-white shadow-sm transition active:scale-[0.98]`}
+              className={`flex h-12 shrink-0 items-center gap-1.5 rounded-full ${module.accent.solid} px-6 text-sm font-extrabold text-white shadow-md transition hover:-translate-y-0.5 active:translate-y-0.5`}
             >
               开始本节 →
             </Link>
           </div>
         )}
 
-        {/* 目标列表：训练场景 + 学段，两层筛选 */}
+        {/* 目标列表：统一筛选台（训练场景 + 学段） */}
         <div>
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 className="text-xl font-extrabold text-slate-800">全部训练目标</h2>
-              {tunedCount > 0 && (
-                <button
-                  type="button"
-                  data-testid="tuning-reset-all"
-                  onClick={() => applyTuning(clearAll())}
-                  className="h-12 rounded-xl bg-amber-50 px-3 text-xs font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100"
-                >
-                  已手动调整 {tunedCount} 个目标 · 全部恢复
-                </button>
-              )}
+          <div className="mb-4 rounded-[26px] border border-slate-200/80 bg-white/95 p-4 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="text-xl font-black tracking-tight text-slate-800">全部训练目标</h2>
+                {tunedCount > 0 && (
+                  <button
+                    type="button"
+                    data-testid="tuning-reset-all"
+                    onClick={() => applyTuning(clearAll())}
+                    className="h-12 rounded-xl bg-amber-50 px-3 text-xs font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100"
+                  >
+                    已手动调整 {tunedCount} 个目标 · 全部恢复
+                  </button>
+                )}
+              </div>
+              <span className="text-xs font-bold text-slate-400">
+                {sceneView
+                  ? '按本场景难度由易到难；圆圈数字是本场景难度，点 ⚙ 可调'
+                  : '按学段（B → G → K）由易到难；圆圈数字为全表台阶，点 ⚙ 可调'}
+              </span>
             </div>
-            <span className="text-xs font-bold text-slate-400">
-              {sceneView
-                ? '按本场景难度由易到难；圆圈数字是本场景难度，点 ⚙ 可调'
-                : '按学段（B → G → K）由易到难；圆圈数字为全表台阶，点 ⚙ 可调'}
-            </span>
-          </div>
 
-          {/* 先选「在哪练」：老师和家长共用这一套场景标签 */}
-          <div className="mb-2 flex flex-wrap gap-2" data-testid="expression-scene-filter">
-            {[
-              { key: 'all' as const, label: '🗂️ 全部场景' },
-              ...SETTINGS.map((s) => ({ key: s.id, label: `${s.emoji} ${s.label}` })),
-            ].map((option) => {
-              const active = scene === option.key;
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  data-testid={`scene-filter-${option.key}`}
-                  aria-pressed={active}
-                  onClick={() => changeScene(option.key)}
-                  className={`h-12 rounded-full px-4 text-sm font-bold transition ${
-                    active ? `${module.accent.solid} text-white shadow-sm` : 'bg-white text-slate-600 shadow-sm hover:bg-slate-50'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-          {scene !== 'all' && (
-            <p className="mb-3 text-xs font-bold text-slate-400">{settingMeta(scene).hint}</p>
-          )}
+            {/* 先选「在哪练」：老师和家长共用这一套场景标签 */}
+            <div className="mb-2 flex flex-wrap items-center gap-2" data-testid="expression-scene-filter">
+              <span className="mr-1 text-xs font-extrabold text-slate-400">场景</span>
+              {[
+                { key: 'all' as const, label: '🗂️ 全部场景' },
+                ...SETTINGS.map((s) => ({ key: s.id, label: `${s.emoji} ${s.label}` })),
+              ].map((option) => {
+                const active = scene === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    data-testid={`scene-filter-${option.key}`}
+                    aria-pressed={active}
+                    onClick={() => changeScene(option.key)}
+                    className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                      active
+                        ? `${module.accent.solid} text-white shadow-sm`
+                        : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            {scene !== 'all' && (
+              <p className="mb-2.5 pl-10 text-xs font-bold text-slate-400">{settingMeta(scene).hint}</p>
+            )}
 
-          <div className="mb-4 flex flex-wrap gap-2" data-testid="expression-stage-filter">
-            {[
-              { key: 'all' as const, label: '全部学段' },
-              ...module.stages.map((s) => ({ key: s.band, label: `${s.ageLabel} ${s.code}` })),
-            ].map((option) => {
-              const active = stage === option.key;
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  data-testid={`stage-filter-${option.key}`}
-                  aria-pressed={active}
-                  onClick={() => changeStage(option.key)}
-                  className={`h-12 rounded-full px-4 text-sm font-bold transition ${
-                    active ? `${module.accent.solid} text-white shadow-sm` : 'bg-white text-slate-600 shadow-sm hover:bg-slate-50'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
+            <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="expression-stage-filter">
+              <span className="mr-1 text-xs font-extrabold text-slate-400">学段</span>
+              {[
+                { key: 'all' as const, label: '全部学段' },
+                ...module.stages.map((s) => ({ key: s.band, label: `${s.ageLabel} ${s.code}` })),
+              ].map((option) => {
+                const active = stage === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    data-testid={`stage-filter-${option.key}`}
+                    aria-pressed={active}
+                    onClick={() => changeStage(option.key)}
+                    className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                      active
+                        ? `${module.accent.solid} text-white shadow-sm`
+                        : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {sceneView && scene !== 'all' ? (
@@ -859,7 +978,7 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
         </div>
 
         {/* 课时账本 */}
-        <div className="rounded-[32px] border border-slate-100 bg-white/95 p-5 shadow-sm">
+        <div id="lesson-records" className="rounded-[28px] border border-slate-200/80 bg-white/95 p-5 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-extrabold text-slate-800">📋 课时记录（{mine.length}）</h2>
             <div className="flex flex-wrap items-center gap-2">

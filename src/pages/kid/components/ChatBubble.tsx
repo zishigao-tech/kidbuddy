@@ -1,7 +1,111 @@
 import { useState } from 'react';
 import Markdown from '@/components/Markdown';
+import {
+  buildJianpuPrompt,
+  matchKnownSongNotes,
+  notesToJianpuText,
+  parseJianpuToNotes,
+  splitReadingBubble,
+  type MelodyNote,
+} from '@/config/pciPlayStage';
 import { resolveArtworkSrc } from '@/lib/kidImage';
+import { resolveCompanionCredentials } from '@/utils/companionCredentials';
+import { llmChatComplete } from '@/utils/llmClient';
 import type { KidCompanion } from '../KidContext';
+
+const melodyCache = new Map<string, MelodyNote[]>();
+const MELODY_TIMEOUT_MS = 12_000;
+
+let sharedAudioCtx: AudioContext | null = null;
+let activeOscillators: OscillatorNode[] = [];
+
+/** 在点击事件同步栈里提前解锁共享 AudioContext，避免 WKWebView 异步查谱后音频被挂起静音 */
+function unlockMelodyAudio(): AudioContext | null {
+  try {
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      void sharedAudioCtx.resume().catch(() => undefined);
+    }
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
+function stopActiveMelody() {
+  for (const osc of activeOscillators) {
+    try {
+      osc.stop();
+      osc.disconnect();
+    } catch {
+      /* already stopped */
+    }
+  }
+  activeOscillators = [];
+}
+
+async function playBubbleMelody(notes: MelodyNote[]) {
+  try {
+    const ctx = unlockMelodyAudio();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      await ctx.resume().catch(() => undefined);
+    }
+    stopActiveMelody();
+    let cursor = ctx.currentTime + 0.03;
+    const beatSec = 0.28;
+    for (const note of notes) {
+      const dur = beatSec * Math.max(0.5, note.beats);
+      if (note.freq > 0) {
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, cursor);
+        gain.gain.linearRampToValueAtTime(0.18, cursor + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, cursor + Math.max(0.14, dur - 0.02));
+        gain.connect(ctx.destination);
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(note.freq, cursor);
+        osc.connect(gain);
+        osc.start(cursor);
+        osc.stop(cursor + dur);
+
+        const sub = ctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(note.freq, cursor);
+        sub.connect(gain);
+        sub.start(cursor);
+        sub.stop(cursor + dur);
+
+        activeOscillators.push(osc, sub);
+      }
+      cursor += dur;
+    }
+  } catch {
+    /* 静默忽略 */
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('melody lookup timeout')), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
 
 export function CompanionAvatar({ companion, size = 56 }: { companion?: KidCompanion; size?: number }) {
   if (!companion || !companion.member.avatar) {
@@ -40,11 +144,79 @@ interface ChatBubbleProps {
   fontSize: number;
   pending?: boolean;
   isError?: boolean;
+  /** 读书角或音乐对唱屋：把引导语缩小淡化，把正文句/接唱句用大字高亮框突出 */
+  highlightMode?: 'reading' | 'music';
+  /** 音乐对唱屋传入孩子刚唱的前一句，帮助模型识别歌曲名与乐句 */
+  songContext?: string;
   onReadAloud?: () => void;
 }
 
-export function ChatBubble({ isKid, speakerName, content, imageUrl, companion, fontSize, pending, isError, onReadAloud }: ChatBubbleProps) {
+export function ChatBubble({
+  isKid,
+  speakerName,
+  content,
+  imageUrl,
+  companion,
+  fontSize,
+  pending,
+  isError,
+  highlightMode,
+  songContext,
+  onReadAloud,
+}: ChatBubbleProps) {
   const [zoomed, setZoomed] = useState(false);
+  const [loadingMelody, setLoadingMelody] = useState(false);
+  const [melodyJianpu, setMelodyJianpu] = useState<string | null>(null);
+  const [melodyHint, setMelodyHint] = useState<string | null>(null);
+
+  const handlePlaySongMelody = async (lyric: string, lead: string) => {
+    if (loadingMelody) return;
+    // 必须在点击手势同步栈内立即解锁 AudioContext
+    unlockMelodyAudio();
+    setMelodyHint(null);
+
+    const known = matchKnownSongNotes(lyric);
+    if (known) {
+      setMelodyJianpu(notesToJianpuText(known));
+      void playBubbleMelody(known);
+      return;
+    }
+
+    const fullContext = [songContext, lead].filter(Boolean).join(' / ').trim();
+    const cacheKey = `${fullContext}::${lyric.trim()}`;
+    const cached = melodyCache.get(cacheKey);
+    if (cached) {
+      setMelodyJianpu(notesToJianpuText(cached));
+      void playBubbleMelody(cached);
+      return;
+    }
+
+    setLoadingMelody(true);
+    try {
+      const creds = await resolveCompanionCredentials();
+      const raw = await withTimeout(
+        llmChatComplete({
+          ...creds,
+          messages: [{ role: 'user', content: buildJianpuPrompt(lyric, fullContext) }],
+        }),
+        MELODY_TIMEOUT_MS,
+      );
+      const parsed = parseJianpuToNotes(raw);
+      if (parsed.length > 0) {
+        melodyCache.set(cacheKey, parsed);
+        setMelodyJianpu(notesToJianpuText(parsed));
+        void playBubbleMelody(parsed);
+      } else {
+        console.warn('[music] failed to parse jianpu response:', raw);
+        setMelodyHint('没识别出这句简谱，点我再试一次');
+      }
+    } catch (error) {
+      console.warn('[music] melody lookup failed:', error);
+      setMelodyHint('配曲调失败，请检查模型配置后重试');
+    } finally {
+      setLoadingMelody(false);
+    }
+  };
 
   if (isKid) {
     return (
@@ -110,9 +282,51 @@ export function ChatBubble({ isKid, speakerName, content, imageUrl, companion, f
                 <span key={i} className="h-3 w-3 animate-bounce rounded-full" style={{ background: color, animationDelay: `${i * 150}ms` }} />
               ))}
             </span>
-          ) : (
-            <Markdown content={content} fontSize={fontSize} />
-          )}
+          ) : (() => {
+            const parts = highlightMode && !isError ? splitReadingBubble(content) : null;
+            if (!parts) return <Markdown content={content} fontSize={fontSize} />;
+            const isMusic = highlightMode === 'music';
+            return (
+              <div className="space-y-2" data-testid="reading-highlight-bubble">
+                {parts.lead && <div className="text-xs font-medium text-slate-400 sm:text-sm">{parts.lead}</div>}
+                <div
+                  className={`rounded-2xl border-2 px-4 py-3 ${
+                    isMusic ? 'border-emerald-200 bg-emerald-50/90' : 'border-sky-200 bg-sky-50/90'
+                  }`}
+                >
+                  <div className={`mb-1 flex items-center justify-between gap-2 text-[11px] font-extrabold ${isMusic ? 'text-emerald-600' : 'text-sky-600'}`}>
+                    <span>{isMusic ? '🎵 我接下一句' : '📖 读这一句'}</span>
+                    {isMusic && (
+                      <button
+                        type="button"
+                        disabled={loadingMelody}
+                        onClick={() => void handlePlaySongMelody(parts.readText, parts.lead)}
+                        className="h-12 rounded-full bg-white px-3 text-xs font-extrabold text-emerald-700 shadow-sm hover:bg-emerald-100/60 disabled:opacity-60"
+                      >
+                        {loadingMelody ? '🎹 配曲调…' : '🎹 听曲调'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="text-2xl font-extrabold leading-relaxed tracking-wider text-slate-900 sm:text-[26px]">
+                    {parts.readText}
+                  </div>
+                  {isMusic && melodyJianpu && (
+                    <div className="mt-1.5 font-mono text-xs font-semibold text-emerald-700/80">
+                      🎼 {melodyJianpu}
+                    </div>
+                  )}
+                  {isMusic && melodyHint && (
+                    <div className="mt-1.5 text-xs font-semibold text-amber-600">{melodyHint}</div>
+                  )}
+                </div>
+                {parts.tail && (
+                  <div className={`text-xs font-bold sm:text-sm ${isMusic ? 'text-emerald-600' : 'text-sky-600'}`}>
+                    🎤 {parts.tail}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
       {onReadAloud && content && !pending && !isError && (

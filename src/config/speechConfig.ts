@@ -53,6 +53,10 @@ export const DIALOG_MODELS = [{ value: 'qwen-audio-3.0-realtime-plus', label: 'Q
 /** Token Plan 的合成模型没有童声，用语气指令让成年音色更像在和小朋友说话 */
 export const KID_TTS_INSTRUCTION = '用活泼亲切、温柔有耐心的语气，像给小朋友讲故事一样说';
 
+/** 音乐对唱屋专属唱腔指令：让云端 TTS 带出童谣起伏与唱歌感，而非平淡念白 */
+export const MUSIC_DUET_TTS_INSTRUCTION =
+  '用轻快欢快、带明显儿歌旋律起伏和节奏感的唱歌腔调唱出来，尾音轻柔拉长，像给小朋友唱童谣一样，不要平淡念白';
+
 export const SPEECH_MODELS: Record<CloudEngine, { tts: { value: string; label: string }[]; asr: { value: string; label: string }[] }> = {
   tokenplan: {
     tts: [{ value: 'qwen-audio-3.0-tts-plus', label: 'Qwen-Audio 3.0 TTS Plus' }],

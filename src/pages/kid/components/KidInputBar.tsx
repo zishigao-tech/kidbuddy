@@ -206,8 +206,8 @@ export function KidInputBar({
 
   return (
     <div
-      className={`border-t-2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 backdrop-blur transition ${
-        draggingImage ? 'border-amber-400 bg-amber-50/95' : 'border-amber-100 bg-white/90'
+      className={`rounded-t-[28px] border-t px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-14px_rgba(15,23,42,0.12)] backdrop-blur-md transition ${
+        draggingImage ? 'border-amber-400 bg-amber-50/95' : 'border-amber-200/70 bg-white/95'
       }`}
       data-testid="kid-input-bar"
       onPaste={handlePaste}
@@ -269,7 +269,7 @@ export function KidInputBar({
               type="button"
               disabled={disabled}
               onClick={() => send(s)}
-              className="min-h-12 shrink-0 rounded-full border-2 border-amber-200 bg-amber-50 px-4 text-base font-medium text-amber-700 disabled:opacity-50"
+              className="min-h-12 shrink-0 rounded-full border border-amber-200/90 bg-white px-4 text-sm font-bold text-amber-800 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-50 disabled:opacity-50"
             >
               {s}
             </button>
@@ -277,14 +277,14 @@ export function KidInputBar({
         </div>
       )}
 
-      {hint && <p className="mb-2 text-center text-sm text-rose-500">{hint}</p>}
+      {hint && <p className="mb-2 text-center text-sm font-semibold text-rose-500">{hint}</p>}
       <div className="flex items-center gap-3">
         {recognizer.supported && (
           <button
             type="button"
             aria-label={useVoice ? '切换到打字' : '切换到说话'}
             onClick={() => setVoicePrefs({ inputMode: useVoice ? 'text' : 'voice' })}
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-100 text-2xl"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-100/90 text-2xl transition hover:bg-slate-200/80 active:scale-95"
           >
             {useVoice ? '⌨️' : '🎤'}
           </button>
@@ -297,7 +297,7 @@ export function KidInputBar({
             aria-label="传图给伙伴看"
             title="传照片或画作让伙伴看图回答"
             onClick={() => fileInputRef.current?.click()}
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-amber-100 text-2xl text-amber-700 transition hover:bg-amber-200 disabled:opacity-40"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-200/80 bg-amber-50 text-2xl text-amber-700 transition hover:bg-amber-100 active:scale-95 disabled:opacity-40"
           >
             📷
           </button>
@@ -316,8 +316,10 @@ export function KidInputBar({
             onLostPointerCapture={stopListening}
             onPointerCancel={stopListening}
             onContextMenu={(e) => e.preventDefault()}
-            className={`flex h-16 flex-1 select-none items-center justify-center gap-2 rounded-full text-xl font-bold text-white shadow-md transition disabled:opacity-50 ${
-              listening ? 'scale-[1.02] bg-rose-400' : 'bg-amber-400'
+            className={`flex h-16 flex-1 select-none items-center justify-center gap-2 rounded-full text-xl font-black text-white transition disabled:opacity-50 ${
+              listening
+                ? 'scale-[1.01] bg-gradient-to-r from-rose-400 to-pink-500 shadow-[0_6px_20px_-4px_rgba(244,63,94,0.45)] ring-4 ring-rose-200'
+                : 'bg-gradient-to-r from-amber-400 to-orange-400 shadow-[0_5px_0_0_rgba(217,119,6,0.28),0_10px_20px_-6px_rgba(245,158,11,0.4)] hover:brightness-105 active:translate-y-0.5'
             }`}
           >
             <span aria-hidden>{recognizing ? '🤔' : listening ? '👂' : '🎤'}</span>
