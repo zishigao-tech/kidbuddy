@@ -16,14 +16,14 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
 // ---- 难度台阶：必须从 1 开始的连续序号，不跳号不重复 ----
 {
   const steps = EXPRESSION_TARGETS.map((t) => t.difficulty).sort((a, b) => a - b);
-  assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], '难度序号必须连续，否则「由易到难」会出现空档');
+  assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], '难度序号必须连续，否则「由易到难」会出现空档');
 }
 
-// ---- 排序：编号即台阶，B5 → G1 → G2 → G4 → G5 → K1 … K5 ----
+// ---- 排序：编号即台阶，B1..B5 → G1..G5 → K1..K5 ----
 {
   assert.deepEqual(
     EXPRESSION_TARGETS_BY_DIFFICULTY.map((t) => t.id),
-    ['B5', 'G1', 'G2', 'G3', 'G4', 'G5', 'K1', 'K2', 'K3', 'K4', 'K5'],
+    ['B1', 'B2', 'B3', 'B4', 'B5', 'G1', 'G2', 'G3', 'G4', 'G5', 'K1', 'K2', 'K3', 'K4', 'K5'],
     '台阶顺序必须和编号一致',
   );
 }
@@ -44,12 +44,13 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
   }
 }
 
-// ---- 必须包含 VB-MAPP 最靠前的两个操作起点，否则 ASD / 发育迟缓孩子没有入口 ----
+// ---- 必须包含 VB-MAPP 语音起点、手势/言语 Mand、Tact 命名起点 ----
 {
   const ids = EXPRESSION_TARGETS.map((t) => t.id);
-  assert.ok(ids.includes('B5'), '缺 Mand 请求起点（B5 首个有意义的词）');
+  assert.ok(ids.includes('B1'), '缺 发声起点（B1 发声与咿呀语链）');
+  assert.ok(ids.includes('B5'), '缺 Mand 口语请求起点（B5 首个有意义的词）');
   assert.ok(ids.includes('G1'), '缺 Tact 命名起点（G1 词汇）');
-  assert.equal(EXPRESSION_TARGETS_BY_DIFFICULTY[0].id, 'B5', '最容易的一条应该是请求');
+  assert.equal(EXPRESSION_TARGETS_BY_DIFFICULTY[0].id, 'B1', '最容易的一条应该是发声与互动起点 B1');
 }
 
 // ---- 学段的最高 VB-MAPP 阶段不能倒退 ----
@@ -66,19 +67,22 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
   }
 }
 
-// ---- 听 / 说：只有 G3 两步指令是听者反应，其余都要求开口 ----
+// ---- 听 / 说：B2 共同注意、B4 听懂叫名字、G3 两步指令是听者反应，其余都要求开口 ----
 {
   const byId = new Map(EXPRESSION_TARGETS.map((t) => [t.id, t]));
-  assert.equal(byId.get('G3').modality, 'receptive', 'G3 是听者反应');
+  const receptiveIds = new Set(['B2', 'B4', 'G3']);
+  for (const id of receptiveIds) {
+    assert.equal(byId.get(id).modality, 'receptive', `${id} 是听者/共同注意类反应`);
+    assert.equal(mod.isReceptive(byId.get(id)), true);
+  }
   const receptive = EXPRESSION_TARGETS.filter((t) => t.modality === 'receptive');
-  assert.equal(receptive.length, 1, '目前只应有一条听者反应目标');
+  assert.equal(receptive.length, 3, '当前应有 3 条听者/共同注意目标（B2/B4/G3）');
   for (const t of EXPRESSION_TARGETS) {
     assert.ok(['receptive', 'expressive'].includes(t.modality), `${t.id} 的 modality 不合法`);
-    if (t.id !== 'G3') assert.equal(t.modality, 'expressive', `${t.id} 应该是表达类`);
+    if (!receptiveIds.has(t.id)) assert.equal(t.modality, 'expressive', `${t.id} 应该是表达类`);
   }
   assert.equal(mod.MODALITY_LABEL.receptive, '听');
   assert.equal(mod.MODALITY_LABEL.expressive, '说');
-  assert.equal(mod.isReceptive(byId.get('G3')), true);
   assert.equal(mod.isReceptive(byId.get('G2')), false);
 }
 
@@ -96,25 +100,24 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
 
 // ---- 排序不能改动原数组（原始定义的顺序要继续可查） ----
 {
-  assert.equal(EXPRESSION_TARGETS.length, 11);
-  assert.equal(EXPRESSION_TARGETS_BY_DIFFICULTY.length, 11);
+  assert.equal(EXPRESSION_TARGETS.length, 15);
+  assert.equal(EXPRESSION_TARGETS_BY_DIFFICULTY.length, 15);
   assert.notEqual(EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, '必须是副本，不能原地排序');
 }
 
-// ---- 档位：1-3 入门 / 4-6 进阶 / 7-10 挑战 ----
+// ---- 档位：1-5 入门 / 6-10 进阶 / 11-15 挑战 ----
 {
   assert.equal(tierOf(1), '入门');
-  assert.equal(tierOf(3), '入门');
-  assert.equal(tierOf(4), '进阶');
+  assert.equal(tierOf(5), '入门');
   assert.equal(tierOf(6), '进阶');
-  assert.equal(tierOf(7), '挑战');
-  assert.equal(tierOf(10), '挑战');
+  assert.equal(tierOf(10), '进阶');
   assert.equal(tierOf(11), '挑战');
+  assert.equal(tierOf(15), '挑战');
 }
 
 // ---- 分学段取目标时也要保持由易到难 ----
 {
-  assert.deepEqual(targetsForBand('infant').map((t) => t.id), ['B5']);
+  assert.deepEqual(targetsForBand('infant').map((t) => t.id), ['B1', 'B2', 'B3', 'B4', 'B5']);
   assert.deepEqual(targetsForBand('preschool').map((t) => t.id), ['G1', 'G2', 'G3', 'G4', 'G5']);
   assert.deepEqual(targetsForBand('school').map((t) => t.id), ['K1', 'K2', 'K3', 'K4', 'K5']);
   for (const band of ['infant', 'preschool', 'school']) {
@@ -134,7 +137,7 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
     '学段顺序必须是 B → G → K',
   );
   assert.deepEqual(groups.map((g) => g.targets.map((t) => t.id)), [
-    ['B5'],
+    ['B1', 'B2', 'B3', 'B4', 'B5'],
     ['G1', 'G2', 'G3', 'G4', 'G5'],
     ['K1', 'K2', 'K3', 'K4', 'K5'],
   ]);
@@ -148,7 +151,7 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
 // ---- 学前孩子打开时，K 段不会被夹在 B/G 中间 ----
 {
   const order = mod.EXPRESSION_TARGETS_BY_STAGE.map((t) => t.id);
-  assert.deepEqual(order, ['B5', 'G1', 'G2', 'G3', 'G4', 'G5', 'K1', 'K2', 'K3', 'K4', 'K5']);
+  assert.deepEqual(order, ['B1', 'B2', 'B3', 'B4', 'B5', 'G1', 'G2', 'G3', 'G4', 'G5', 'K1', 'K2', 'K3', 'K4', 'K5']);
   const firstKSchool = order.findIndex((id) => id.startsWith('K'));
   const lastGPreschool = order.map((id) => id.startsWith('G')).lastIndexOf(true);
   assert.ok(firstKSchool > lastGPreschool, 'K 段必须整体排在 G 段之后');
@@ -166,20 +169,24 @@ const { EXPRESSION_TARGETS, EXPRESSION_TARGETS_BY_DIFFICULTY, targetsForBand, ti
 {
   assert.notEqual(mod.EXPRESSION_TARGETS_BY_STAGE, mod.EXPRESSION_TARGETS);
   assert.notEqual(mod.EXPRESSION_TARGETS_BY_STAGE, mod.EXPRESSION_TARGETS_BY_DIFFICULTY);
-  assert.equal(mod.EXPRESSION_TARGETS_BY_STAGE.length, 11);
+  assert.equal(mod.EXPRESSION_TARGETS_BY_STAGE.length, 15);
 }
 
 // ---- 建议目标跟着学段顺序走：先把 B 段做完再看 G ----
 {
-  assert.equal(mod.suggestNextTarget(['B5']).id, 'G1');
-  assert.equal(mod.suggestNextTarget(['B5', 'G1', 'G2', 'G3', 'G4', 'G5']).id, 'K1', 'G 段清完后才进 K 段');
+  assert.equal(mod.suggestNextTarget(['B1', 'B2', 'B3', 'B4', 'B5']).id, 'G1');
+  assert.equal(
+    mod.suggestNextTarget(['B1', 'B2', 'B3', 'B4', 'B5', 'G1', 'G2', 'G3', 'G4', 'G5']).id,
+    'K1',
+    'G 段清完后才进 K 段',
+  );
 }
 
 
 {
-  assert.equal(suggestNextTarget([]).id, 'B5', '一个都没稳定时从最容易的请求开始');
-  assert.equal(suggestNextTarget(['B5']).id, 'G1');
-  assert.equal(suggestNextTarget(['B5', 'G1']).id, 'G2');
+  assert.equal(suggestNextTarget([]).id, 'B1', '一个都没稳定时从最容易的发声互动 B1 开始');
+  assert.equal(suggestNextTarget(['B1', 'B2', 'B3', 'B4', 'B5']).id, 'G1');
+  assert.equal(suggestNextTarget(['B1', 'B2', 'B3', 'B4', 'B5', 'G1']).id, 'G2');
   assert.equal(
     suggestNextTarget(EXPRESSION_TARGETS.map((t) => t.id)),
     undefined,

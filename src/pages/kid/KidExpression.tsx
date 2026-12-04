@@ -30,6 +30,14 @@ import {
 import { sceneLoad } from '@/config/taskScenes';
 import { loadCustomTasks, tasksWithCustom } from '@/config/customTasks';
 import {
+  DEV_STAGES,
+  devStageMeta,
+  formatStandardTooltip,
+  getTargetStandard,
+  isDevStageLevel,
+  type DevStageLevel,
+} from '@/config/devStandards';
+import {
   STABILITY_LABEL,
   bookFileName,
   buildBookMarkdown,
@@ -129,6 +137,7 @@ const studentKey = (scope: string) => `${scope}.student`;
 const subjectKey = (scope: string) => `${scope}.by`;
 const stageKey = (scope: string) => `${scope}.stage`;
 const sceneKey = (scope: string) => `${scope}.scene`;
+const devStageKey = (scope: string) => `${scope}.devStage`;
 
 function readStudent(scope: string, fallback: string): string {
   try {
@@ -159,6 +168,15 @@ function readScene(scope: string): SettingId | 'all' {
   try {
     const raw = localStorage.getItem(sceneKey(scope));
     return isSettingId(raw) ? raw : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+function readDevStage(scope: string): DevStageLevel | 'all' {
+  try {
+    const raw = Number(localStorage.getItem(devStageKey(scope)));
+    return isDevStageLevel(raw) ? raw : 'all';
   } catch {
     return 'all';
   }
@@ -304,6 +322,8 @@ function TargetCard({
   const stat = targetStat(book, student, target.id);
   const tier = tierOf(target.difficulty);
   const st = statusStyle[stat.status];
+  const std = getTargetStandard(target.id);
+  const stdTip = formatStandardTooltip(target.id);
   const [open, setOpen] = useState(false);
   const sceneLabel = scene ? `${settingMeta(scene).label}上` : '全表';
 
@@ -403,14 +423,26 @@ function TargetCard({
                 {taskCount.inScene === 0 ? '本场景无专属题' : `本场景 ${taskCount.inScene}/${taskCount.total} 题`}
               </span>
             )}
+            {std && (
+              <span
+                data-testid={`expression-peizhi-${target.id}`}
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                  isParent ? 'bg-slate-50 text-slate-400' : 'bg-sky-50 text-sky-700'
+                }`}
+                title={stdTip || std.peizhi.topic}
+              >
+                📘 {std.peizhi.short}
+              </span>
+            )}
             <span
               data-testid={`expression-vbmapp-${target.id}`}
               className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                 isParent ? 'bg-slate-50 text-slate-400' : 'bg-violet-50 text-violet-700'
               }`}
-              title={target.vbMapp.milestone}
+              title={stdTip || target.vbMapp.milestone}
             >
               VB-MAPP {target.vbMapp.tag}
+              {std ? ` · ${std.ageMonths}` : ''}
             </span>
           </div>
         </div>
@@ -485,6 +517,7 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
   const [exporting, setExporting] = useState<ExpressionSession | null>(null);
   const [exportingAll, setExportingAll] = useState(false);
   const [stage, setStage] = useState<ExpressionBand | 'all'>(() => readStage(scope));
+  const [devStage, setDevStage] = useState<DevStageLevel | 'all'>(() => readDevStage(scope));
   const [scene, setScene] = useState<SettingId | 'all'>(() => readScene(scope));
   const [showExtra, setShowExtra] = useState(false);
   /** 老师手调的难度覆盖，和配置文件分开存：配置是通用口径，这是这个班的顺序 */
@@ -546,19 +579,25 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
       })
       .sort((a, b) => newerFirst(a.last, b.last));
   })();
+  const matchesDevStage = (t: ExpressionTarget) =>
+    devStage === 'all' || (getTargetStandard(t.id)?.vbStage ?? t.vbMapp.level) === devStage;
+
   /**
    * 学段顺序（B → G → K）是年龄决定的，不重排；段内顺序跟着老师调过的台阶走。
    * 用 tunedDifficulty 而不是 target.difficulty，否则调完「全部场景」看不到落位变化。
    */
   const groups = useMemo(
     () =>
-      module.stageGroups(stage).map((group) => ({
-        ...group,
-        targets: [...group.targets].sort(
-          (a, b) => tunedDifficulty(a, tuning) - tunedDifficulty(b, tuning) || a.difficulty - b.difficulty,
-        ),
-      })),
-    [module, stage, tuning],
+      module
+        .stageGroups(stage)
+        .map((group) => ({
+          ...group,
+          targets: group.targets
+            .filter(matchesDevStage)
+            .sort((a, b) => tunedDifficulty(a, tuning) - tunedDifficulty(b, tuning) || a.difficulty - b.difficulty),
+        }))
+        .filter((group) => group.targets.length > 0),
+    [module, stage, devStage, tuning],
   );
   const masteryPct = module.targets.length > 0 ? Math.round((stableCount / module.targets.length) * 100) : 0;
 
@@ -571,7 +610,8 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
     if (scene === 'all') return null;
     const inScene = module.targets
       .filter((t) => fitsScene(t, scene))
-      .filter((t) => stage === 'all' || t.band === stage);
+      .filter((t) => stage === 'all' || t.band === stage)
+      .filter(matchesDevStage);
     // 排序用老师调过的场景难度，调完立刻看到插到哪去了
     const byScene = (a: ExpressionTarget, b: ExpressionTarget) =>
       tunedSceneDifficulty(a, scene, tuning) - tunedSceneDifficulty(b, scene, tuning) ||
@@ -580,12 +620,21 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
       primary: inScene.filter((t) => isPrimaryScene(t, scene)).sort(byScene),
       extra: inScene.filter((t) => !isPrimaryScene(t, scene)).sort(byScene),
     };
-  }, [module.targets, scene, stage, tuning]);
+  }, [module.targets, scene, stage, devStage, tuning]);
 
   const changeStage = (value: ExpressionBand | 'all') => {
     setStage(value);
     try {
       localStorage.setItem(stageKey(scope), value);
+    } catch {
+      /* 忽略 */
+    }
+  };
+
+  const changeDevStage = (value: DevStageLevel | 'all') => {
+    setDevStage(value);
+    try {
+      localStorage.setItem(devStageKey(scope), String(value));
     } catch {
       /* 忽略 */
     }
@@ -877,6 +926,46 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
                 );
               })}
             </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2" data-testid="expression-devstage-filter">
+              <span className="mr-1 text-xs font-extrabold text-slate-400">阶段</span>
+              <button
+                type="button"
+                data-testid="devstage-filter-all"
+                aria-pressed={devStage === 'all'}
+                onClick={() => changeDevStage('all')}
+                className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                  devStage === 'all'
+                    ? `${module.accent.solid} text-white shadow-sm`
+                    : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                全部阶段
+              </button>
+              {DEV_STAGES.map((ds) => {
+                const active = devStage === ds.level;
+                return (
+                  <button
+                    key={ds.level}
+                    type="button"
+                    data-testid={`devstage-filter-${ds.level}`}
+                    aria-pressed={active}
+                    title={ds.hint}
+                    onClick={() => changeDevStage(ds.level)}
+                    className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                      active
+                        ? `${module.accent.solid} text-white shadow-sm`
+                        : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {ds.emoji} {ds.label}
+                  </button>
+                );
+              })}
+            </div>
+            {devStage !== 'all' && (
+              <p className="mt-1.5 pl-10 text-xs font-bold text-slate-400">{devStageMeta(devStage).hint}</p>
+            )}
           </div>
 
           {sceneView && scene !== 'all' ? (
@@ -947,6 +1036,10 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
                 </section>
               )}
             </div>
+          ) : groups.length === 0 ? (
+            <p className="rounded-2xl bg-white p-6 text-center text-sm font-bold text-slate-400">
+              当前学段和发展阶段组合下没有匹配的目标，可以点上面的「全部阶段」或「全部学段」查看。
+            </p>
           ) : (
             <div className="space-y-6">
               {groups.map((group) => (

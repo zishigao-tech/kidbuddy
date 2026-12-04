@@ -145,6 +145,8 @@ assert.match(
 assert.doesNotMatch(exprHome, /step=\{i \+ 1\}/, '不允许按列表下标重新编号');
 assert.match(exprHome, /stage-filter-/, '要有学段筛选');
 assert.match(exprHome, /\$\{scope\}\.stage/, '学段选择要记住（键挂在模块前缀下）');
+assert.match(exprHome, /expression-devstage-filter/, '要有发展阶段筛选');
+assert.match(exprHome, /expression-peizhi-/, '卡片要显示培智课标徽章');
 assert.match(exprHome, /expression-modality-/, '卡片要显示听/说标记');
 assert.match(exprHome, /MODALITY_LABEL/, '听/说标记要用统一文案');
 // 台阶上限写成常量：曾经写死「/ 10」，补到 11 条后文案就错了。

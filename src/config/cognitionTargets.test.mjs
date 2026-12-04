@@ -14,11 +14,11 @@ const base = await import(toDataUrl(await readFile(new URL('./expressionTargets.
 
 const { COGNITION_TARGETS, COGNITION_TARGETS_BY_STAGE, cognitionStageGroups, suggestNextCognition, getCognitionTarget } = mod;
 
-// ---- 目标数量与台阶：12 个，难度 1–12 连续不跳号 ----
+// ---- 目标数量与台阶：15 个，难度 1–15 连续不跳号 ----
 {
-  assert.equal(COGNITION_TARGETS.length, 12, '认知理解先做 12 个目标');
+  assert.equal(COGNITION_TARGETS.length, 15, '认知理解共有 15 个目标');
   const steps = COGNITION_TARGETS.map((t) => t.difficulty).sort((a, b) => a - b);
-  assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '难度序号必须连续');
+  assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], '难度序号必须连续');
   const ids = COGNITION_TARGETS.map((t) => t.id);
   assert.equal(new Set(ids).size, ids.length, 'id 不能重复');
 }
@@ -109,13 +109,14 @@ const { COGNITION_TARGETS, COGNITION_TARGETS_BY_STAGE, cognitionStageGroups, sug
 {
   const groups = cognitionStageGroups('all');
   assert.equal(groups.length, 3, '三个学段');
-  assert.equal(groups.reduce((n, g) => n + g.targets.length, 0), 12);
+  assert.equal(groups.reduce((n, g) => n + g.targets.length, 0), 15);
 
   const onlyPreschool = cognitionStageGroups('preschool');
   assert.ok(onlyPreschool.every((g) => g.stage.band === 'preschool'));
 
   assert.equal(suggestNextCognition([])?.id, 'C1', '什么都没有时从最容易的开始');
-  assert.equal(suggestNextCognition(['C1', 'C2'])?.id, 'C3');
+  assert.equal(suggestNextCognition(['C1', 'C2'])?.id, 'C13', '0-3 岁段内按动作模仿 C13 接着推');
+  assert.equal(suggestNextCognition(['C1', 'C2', 'C13'])?.id, 'C3');
   assert.equal(suggestNextCognition(COGNITION_TARGETS.map((t) => t.id)), undefined, '全稳定后不再推荐');
 
   assert.equal(getCognitionTarget('C7')?.name, '方位理解');

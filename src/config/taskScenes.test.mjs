@@ -28,8 +28,8 @@ const sceneIds = expr.SETTINGS.map((s) => s.id);
 // ---- 场景清单必须和主配置同序，否则记录里「桌面 3 / 居家 1」会串位 ----
 assert.deepEqual(scenes.SCENE_IDS, sceneIds, 'SCENE_IDS 要和 SETTINGS 完全一致（含顺序）');
 
-// ---- 228 题全覆盖（语言表达 11×12 + 认知理解 12×8），且不多不少 ----
-assert.equal(allTasks.length, 228, '题库题数变化时记得同步这张表');
+// ---- 300 题全覆盖（语言表达 15×12 + 认知理解 15×8），且不多不少 ----
+assert.equal(allTasks.length, 300, '题库题数变化时记得同步这张表');
 const taskIdSet = new Set(allTasks.map((t) => t.id));
 assert.equal(taskIdSet.size, allTasks.length, '题库里有重复题号');
 

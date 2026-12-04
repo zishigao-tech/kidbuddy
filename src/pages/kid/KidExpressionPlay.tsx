@@ -26,6 +26,7 @@ import {
 } from '@/config/customTasks';
 import { loadTuning, tunedDifficulty, tunedSceneDifficulty } from '@/config/targetTuning';
 import { EXPRESSION_MODULE, type LessonModule } from '@/config/lessonModules';
+import { formatStandardTooltip, getTargetStandard } from '@/config/devStandards';
 import {
   DTT_OUTCOME_LABEL,
   DTT_PROMPT_LEVELS,
@@ -1083,9 +1084,28 @@ function DttSession({
               >
                 {MODALITY_LABEL[target.modality]}
               </span>
-              <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 sm:inline">
-                VB-MAPP {target.vbMapp.tag}
-              </span>
+              {(() => {
+                const std = getTargetStandard(target.id);
+                const tip = formatStandardTooltip(target.id);
+                return (
+                  <>
+                    {std && (
+                      <span
+                        title={tip || std.peizhi.topic}
+                        className="hidden rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-700 sm:inline"
+                      >
+                        📘 {std.peizhi.short}
+                      </span>
+                    )}
+                    <span
+                      title={tip || target.vbMapp.milestone}
+                      className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 sm:inline"
+                    >
+                      VB-MAPP {target.vbMapp.tag}
+                    </span>
+                  </>
+                );
+              })()}
               {/*
                 显示这一节实际用的难度，而不是配置里的固定台阶。
                 老师刚在列表页把它从 7 调到 5，进来还写 7 就会以为没生效。

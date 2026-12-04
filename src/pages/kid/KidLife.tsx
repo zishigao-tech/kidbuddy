@@ -17,6 +17,14 @@ import { chainStableIds, lastBandOf } from '@/config/nextUp';
 import { CHAIN_BAND_META, CHAIN_GROUP_META, CHAIN_MODE_META, type ChainTarget } from '@/config/chainTraining';
 import { sessionChainStats } from '@/config/chainRecord';
 import {
+  DEV_STAGES,
+  devStageMeta,
+  formatStandardTooltip,
+  getTargetStandard,
+  isDevStageLevel,
+  type DevStageLevel,
+} from '@/config/devStandards';
+import {
   bookFileName,
   buildBookMarkdown,
   loadBookFrom,
@@ -36,6 +44,7 @@ import { useKid } from './KidContext';
 const scope = LIFE_MODULE.storagePrefix;
 const studentKey = `${scope}.student`;
 const subjectKey = `${scope}.by`;
+const devStageKey = `${scope}.devStage`;
 
 function readStudent(fallback: string): string {
   try {
@@ -50,6 +59,15 @@ function readSubject(): ExpressionSubject {
     return localStorage.getItem(subjectKey) === '家长' ? '家长' : '教师';
   } catch {
     return '教师';
+  }
+}
+
+function readDevStage(): DevStageLevel | 'all' {
+  try {
+    const raw = Number(localStorage.getItem(devStageKey));
+    return isDevStageLevel(raw) ? raw : 'all';
+  } catch {
+    return 'all';
   }
 }
 
@@ -80,6 +98,8 @@ function ChainCard({
 }) {
   const stepCount = target.steps.length;
   const mode = CHAIN_MODE_META[target.defaultMode];
+  const std = getTargetStandard(target.id);
+  const stdTip = formatStandardTooltip(target.id);
 
   return (
     <Link
@@ -118,6 +138,24 @@ function ChainCard({
         <span className={`rounded-lg px-2 py-1 ${isParent ? 'bg-slate-50 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
           编号 {target.id}
         </span>
+        {std && (
+          <span
+            data-testid={`chain-peizhi-${target.id}`}
+            title={stdTip}
+            className={`rounded-lg px-2 py-1 ${isParent ? 'bg-slate-50 text-slate-400' : 'bg-cyan-50 text-cyan-700'}`}
+          >
+            📘 {std.peizhi.short}
+          </span>
+        )}
+        {std && (
+          <span
+            data-testid={`chain-vbmapp-${target.id}`}
+            title={stdTip}
+            className={`rounded-lg px-2 py-1 ${isParent ? 'bg-slate-50 text-slate-400' : 'bg-violet-50 text-violet-700'}`}
+          >
+            VB-MAPP {std.vbTag} · {std.ageMonths}
+          </span>
+        )}
       </div>
 
       {last && (
@@ -153,6 +191,7 @@ export default function KidLife() {
   const [student, setStudent] = useState(() => readStudent(memory.nickname || '小朋友'));
   const [subject, setSubject] = useState<ExpressionSubject>(() => readSubject());
   const [groupFilter, setGroupFilter] = useState<string>('all');
+  const [devStage, setDevStage] = useState<DevStageLevel | 'all'>(() => readDevStage());
   const [exporting, setExporting] = useState<ExpressionSession | null>(null);
   const [exportingAll, setExportingAll] = useState(false);
 
@@ -233,6 +272,15 @@ export default function KidLife() {
     setSubject(next);
     try {
       localStorage.setItem(subjectKey, next);
+    } catch {
+      /* 忽略 */
+    }
+  };
+
+  const changeDevStage = (next: DevStageLevel | 'all') => {
+    setDevStage(next);
+    try {
+      localStorage.setItem(devStageKey, String(next));
     } catch {
       /* 忽略 */
     }
@@ -381,38 +429,84 @@ export default function KidLife() {
           </div>
         )}
 
-        {/* 分区快捷筛选条 */}
-        <div className="flex flex-wrap items-center gap-2 rounded-[24px] border border-slate-200/80 bg-white/95 px-4 py-3 shadow-sm">
-          <span className="mr-1 text-xs font-extrabold text-slate-400">分类</span>
-          {[
-            { key: 'all', label: `🗂️ 全部分区（${CHAIN_TARGETS.length}）` },
-            ...groups.map((g) => ({
-              key: g.group,
-              label: `${CHAIN_GROUP_META[g.group].emoji} ${CHAIN_GROUP_META[g.group].label}（${g.targets.length}）`,
-            })),
-          ].map((opt) => {
-            const active = groupFilter === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setGroupFilter(opt.key)}
-                className={`h-12 rounded-full px-4 text-sm font-bold transition ${
-                  active
-                    ? 'bg-sky-500 text-white shadow-sm'
-                    : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+        {/* 分区 & 发展阶段快捷筛选条 */}
+        <div className="space-y-2 rounded-[24px] border border-slate-200/80 bg-white/95 px-4 py-3 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs font-extrabold text-slate-400">分类</span>
+            {[
+              { key: 'all', label: `🗂️ 全部分区（${CHAIN_TARGETS.length}）` },
+              ...groups.map((g) => ({
+                key: g.group,
+                label: `${CHAIN_GROUP_META[g.group].emoji} ${CHAIN_GROUP_META[g.group].label}（${g.targets.length}）`,
+              })),
+            ].map((opt) => {
+              const active = groupFilter === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setGroupFilter(opt.key)}
+                  className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                    active
+                      ? 'bg-sky-500 text-white shadow-sm'
+                      : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-2" data-testid="life-devstage-filter">
+            <span className="mr-1 text-xs font-extrabold text-slate-400">阶段</span>
+            <button
+              type="button"
+              data-testid="life-devstage-all"
+              aria-pressed={devStage === 'all'}
+              onClick={() => changeDevStage('all')}
+              className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                devStage === 'all'
+                  ? 'bg-sky-500 text-white shadow-sm'
+                  : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              全部阶段
+            </button>
+            {DEV_STAGES.map((ds) => {
+              const active = devStage === ds.level;
+              return (
+                <button
+                  key={ds.level}
+                  type="button"
+                  data-testid={`life-devstage-${ds.level}`}
+                  aria-pressed={active}
+                  title={ds.hint}
+                  onClick={() => changeDevStage(ds.level)}
+                  className={`h-12 rounded-full px-4 text-sm font-bold transition ${
+                    active
+                      ? 'bg-sky-500 text-white shadow-sm'
+                      : 'border border-slate-200/80 bg-slate-50/70 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {ds.emoji} {ds.label}
+                </button>
+              );
+            })}
+          </div>
+          {devStage !== 'all' && (
+            <p className="pl-10 text-xs font-bold text-slate-400">{devStageMeta(devStage).hint}</p>
+          )}
         </div>
 
         {groups
           .filter((group) => groupFilter === 'all' || group.group === groupFilter)
           .map((group) => {
+            const visibleTargets =
+              devStage === 'all'
+                ? group.targets
+                : group.targets.filter((t) => getTargetStandard(t.id)?.vbStage === devStage);
+            if (visibleTargets.length === 0) return null;
             const meta = CHAIN_GROUP_META[group.group];
             return (
               <section key={group.group} data-testid={`life-group-${group.group}`} className="space-y-3">
@@ -421,11 +515,11 @@ export default function KidLife() {
                     <span aria-hidden>{meta.emoji}</span>
                     {meta.label}
                   </h2>
-                  <span className="text-xs font-bold text-slate-400">{group.targets.length} 条链</span>
+                  <span className="text-xs font-bold text-slate-400">{visibleTargets.length} 条链</span>
                 </div>
                 <p className="px-1 text-[13px] leading-relaxed text-slate-500">{meta.desc}</p>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {group.targets.map((t) => (
+                  {visibleTargets.map((t) => (
                     <ChainCard
                       key={t.id}
                       target={t}

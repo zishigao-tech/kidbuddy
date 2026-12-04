@@ -41,6 +41,62 @@ export const SCENE_IDS: SettingId[] = ['desk', 'floor', 'home', 'outdoor'];
  * key 必须是真实题号，单测会双向核对：表里不许有题库里没有的题，题库也不许漏标。
  */
 export const TASK_SCENES: Record<string, SettingId[]> = {
+  // ── B1 发声与咿呀语链：地面/居家互动最自然；部分面对面可放桌面
+  'B1-t1': ['floor', 'home'],
+  'B1-t2': ['floor', 'home'],
+  'B1-t3': ['floor', 'desk'],
+  'B1-t4': ['floor', 'home'],
+  'B1-t5': ['desk', 'floor'],
+  'B1-t6': ['floor', 'home'],
+  'B1-t7': ['home', 'floor'],
+  'B1-t8': ['home', 'floor'],
+  'B1-t9': ['floor', 'home'],
+  'B1-t10': ['desk', 'floor'],
+  'B1-t11': ['home', 'floor'],
+  'B1-t12': ['floor', 'home'],
+
+  // ── B2 共同注意：地面和居家可四处指，t11 窗户或户外最自然
+  'B2-t1': ['floor', 'home'],
+  'B2-t2': ['floor', 'home'],
+  'B2-t3': ['home', 'floor'],
+  'B2-t4': ['floor', 'home'],
+  'B2-t5': ['floor', 'home'],
+  'B2-t6': ['home', 'floor'],
+  'B2-t7': ['home', 'floor'],
+  'B2-t8': ['home', 'floor'],
+  'B2-t9': ['floor', 'home'],
+  'B2-t10': ['home', 'floor'],
+  'B2-t11': ['outdoor', 'home'],
+  'B2-t12': ['floor', 'outdoor'],
+
+  // ── B3 手势沟通：拿高处、开容器、拒绝食物在居家和地面多发，桌面选物也适合
+  'B3-t1': ['home', 'desk'],
+  'B3-t2': ['home', 'desk'],
+  'B3-t3': ['desk', 'home'],
+  'B3-t4': ['floor', 'home'],
+  'B3-t5': ['desk', 'floor'],
+  'B3-t6': ['home'],
+  'B3-t7': ['home', 'desk'],
+  'B3-t8': ['home'],
+  'B3-t9': ['floor', 'home'],
+  'B3-t10': ['home', 'desk'],
+  'B3-t11': ['desk', 'home'],
+  'B3-t12': ['home', 'floor'],
+
+  // ── B4 理解：叫名字与过来多发生在居家与地面大空间，给我与不要兼顾桌面
+  'B4-t1': ['home', 'desk'],
+  'B4-t2': ['floor', 'home'],
+  'B4-t3': ['home', 'desk'],
+  'B4-t4': ['desk', 'home'],
+  'B4-t5': ['floor', 'home'],
+  'B4-t6': ['floor', 'home'],
+  'B4-t7': ['home', 'desk'],
+  'B4-t8': ['home', 'floor'],
+  'B4-t9': ['floor', 'home'],
+  'B4-t10': ['home', 'floor'],
+  'B4-t11': ['home', 'floor'],
+  'B4-t12': ['home', 'floor'],
+
   // ── B5 开口要东西：动机物在眼前，家里和桌面上最好做；t8 在门口，能延伸到户外
   'B5-t1': ['home', 'desk'],
   'B5-t2': ['home', 'desk'],
@@ -314,6 +370,36 @@ export const TASK_SCENES: Record<string, SettingId[]> = {
   'C12-t6': ['home', 'desk'],
   'C12-t7': ['desk'],
   'C12-t8': ['home', 'outdoor'],
+
+  // ── C13 动作模仿：大动作先在地面面对面展开，带物品和桌面交替
+  'C13-t1': ['floor', 'home'],
+  'C13-t2': ['floor', 'desk'],
+  'C13-t3': ['floor', 'home'],
+  'C13-t4': ['floor', 'home'],
+  'C13-t5': ['desk', 'floor'],
+  'C13-t6': ['floor', 'desk'],
+  'C13-t7': ['floor', 'home'],
+  'C13-t8': ['desk', 'home'],
+
+  // ── C14 情绪认识：桌面对照卡片与绘本为主，居家做表情迁移
+  'C14-t1': ['desk'],
+  'C14-t2': ['desk'],
+  'C14-t3': ['desk'],
+  'C14-t4': ['desk'],
+  'C14-t5': ['home', 'desk'],
+  'C14-t6': ['desk', 'home'],
+  'C14-t7': ['home', 'desk'],
+  'C14-t8': ['desk', 'home'],
+
+  // ── C15 时间与日常顺序：日程与钟面卡片放桌面，生活安排结合居家
+  'C15-t1': ['desk', 'home'],
+  'C15-t2': ['desk', 'home'],
+  'C15-t3': ['desk', 'home'],
+  'C15-t4': ['home', 'desk'],
+  'C15-t5': ['desk', 'home'],
+  'C15-t6': ['home', 'desk'],
+  'C15-t7': ['desk'],
+  'C15-t8': ['desk', 'home'],
 };
 
 /** 一题的场景标签；自定义题自带 scenes 优先，没标的题回落成空数组 */

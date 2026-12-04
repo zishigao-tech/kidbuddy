@@ -24,7 +24,7 @@ assert.equal(expr.isSettingId('sofa'), false);
 assert.equal(expr.isSettingId(undefined), false);
 
 // ---- 每个目标都要有场景 ----
-assert.equal(all.length, 23, '说说小课堂 11 + 认知 12');
+assert.equal(all.length, 30, '说说小课堂 15 + 认知 15');
 for (const t of all) {
   assert.ok(Array.isArray(t.settings) && t.settings.length >= 1, `${t.id} 至少要有一个训练场景`);
   assert.ok(t.settings.every((s) => ids.has(s)), `${t.id} 有非法场景 ${t.settings}`);

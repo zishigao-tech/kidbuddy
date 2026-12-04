@@ -11,6 +11,7 @@
 import { getExpressionTarget, isSettingId, materialLine, settingMeta, type ExpressionTarget, type SettingId } from './expressionTargets';
 import { computeDttStats, type DttOutcome, type DttPromptLevel } from './dtt';
 import { chainSectionFor, chainTargetName, normalizeRunsFor, type ChainRun } from './chainRecord';
+import { formatStandardSummary } from './devStandards';
 
 export type ExpressionSubject = '教师' | '家长';
 export type Achievement = 'independent' | 'prompted' | 'failed';
@@ -461,6 +462,11 @@ export function buildSessionMarkdown(session: ExpressionSession): string {
   lines.push('');
   lines.push(`**目标**：${label}　**授课**：${session.by}　**得分**：${scoreText}`);
   lines.push('');
+  const stdLine = formatStandardSummary(session.targetId);
+  if (stdLine) {
+    lines.push(`**课标与发展阶段**：${stdLine}`);
+    lines.push('');
+  }
   if (target) {
     lines.push(`**本次教具**：${materialLine(target.materials, session.materials ?? {})}`);
     lines.push('');

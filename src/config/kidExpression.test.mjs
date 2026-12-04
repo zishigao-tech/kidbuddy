@@ -33,6 +33,7 @@ const targetsUrl = await urlOf('expressionTargets.ts');
 const dttUrl = await urlOf('dtt.ts');
 const chainTrainingUrl = await urlOf('chainTraining.ts');
 const chainTargetsUrl = await urlOf('chainTargets.ts');
+const devStandardsUrl = await urlOf('devStandards.ts');
 
 const chainRecordUrl = toDataUrl(
   (await readFile(new URL('./chainRecord.ts', import.meta.url), 'utf8'))
@@ -43,7 +44,8 @@ const chainRecordUrl = toDataUrl(
 const source = (await readFile(new URL('./kidExpression.ts', import.meta.url), 'utf8'))
   .replace("from './expressionTargets'", `from '${targetsUrl}'`)
   .replace("from './dtt'", `from '${dttUrl}'`)
-  .replace("from './chainRecord'", `from '${chainRecordUrl}'`);
+  .replace("from './chainRecord'", `from '${chainRecordUrl}'`)
+  .replace("from './devStandards'", `from '${devStandardsUrl}'`);
 const mod = await import(toDataUrl(source));
 const targets = await import(targetsUrl);
 
@@ -76,7 +78,7 @@ const session = (over) => ({
 // ---- 目标库与 skill 编号一致，且按 VB-MAPP 语言操作顺序排列 ----
 {
   const ids = targets.EXPRESSION_TARGETS_BY_DIFFICULTY.map((t) => t.id);
-  assert.deepEqual(ids, ['B5', 'G1', 'G2', 'G3', 'G4', 'G5', 'K1', 'K2', 'K3', 'K4', 'K5']);
+  assert.deepEqual(ids, ['B1', 'B2', 'B3', 'B4', 'B5', 'G1', 'G2', 'G3', 'G4', 'G5', 'K1', 'K2', 'K3', 'K4', 'K5']);
   for (const t of targets.EXPRESSION_TARGETS) {
     assert.ok(t.tasks.length >= 3, `${t.id} 至少 3 道题`);
     assert.ok(t.standard2.length > 0 && t.onePenalty.length > 0);
@@ -281,6 +283,7 @@ const session = (over) => ({
   ];
   const md = mod.buildSessionMarkdown(session({ rounds, score: 1, targetId: 'K4' }));
   assert.match(md, /共 3 试次/);
+  assert.match(md, /\*\*课标与发展阶段\*\*：培智课标：生活语文·中段.*VB-MAPP L3/);
   assert.match(md, /独立正确 1、口头提示后 1、示范后 0、手把手后 0、错误 0、无反应 1/);
   assert.match(md, /独立正确率 33%/);
   assert.match(md, /最长连续独立正确 1 次/);

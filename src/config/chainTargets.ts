@@ -4,14 +4,14 @@
  * 分三段，由易到难，段位对齐 skill「课堂记录量化工具」的 references/goal-codes.md：
  *
  *   infant   0-3 岁   生活自理 E 段（E1 抓食吞咀 / E2 用杯饮水 / E3 穿衣配合 / E4 如厕准备）
- *   preschool 3-6 岁   生活自理 J 段（J3 穿脱 / J4 整理）
+ *   preschool 3-6 岁   生活自理与劳动 J 段（J3 穿脱 / J4 整理清洁）
  *   school   6-12 岁   认知与自理 L 段（L2 用钱找零 / L3 收拾书包 / L5 突发情况第一步）
  *                     语言表达 K 段（K2 拒绝与索回 / K3 主动求助）
  *
  * band 只标「这条链的常规年龄」，**不限制谁能练**。
  * 一个 8 岁但功能水平在 3 岁的孩子，就该做 infant 段的链——跨段取用是正常做法，
  * 不要因为「他都 8 岁了」硬把他往 school 段推。
- * difficulty 是全表连续的 1–17，所以「下一个练什么」不用分段判断，直接按难度取。
+ * difficulty 是全表连续的 1–18，所以「下一个练什么」不用分段判断，直接按难度取。
  *
  * 为什么不直接沿用 goal-codes.md 的段位码：
  * skill 里 E/J/L 是**单回合目标**（「20 元以内独立完成付款与找零核对」），判的是结果；
@@ -456,6 +456,72 @@ const PUT_ON_SHOES: ChainTarget = {
 };
 
 
+const WIPE_TABLE: ChainTarget = {
+  id: 'A12',
+  name: '擦桌子',
+  group: 'skill',
+  band: 'preschool',
+  difficulty: 9,
+  settings: ['home', 'desk'],
+  summary: '吃完点心或做完手工后，自己拿湿抹布从一头擦到另一头，把桌屑收走并把抹布放回原处。',
+  standard2: '桌面残渣擦净归集，抹布冲洗拧干放回指定位置（对齐培智劳动技能·家务劳动与 skill J4 整理口径）',
+  onePenalty: '只擦中间一块留边角碎屑；或把桌屑全扫到地上不管',
+  sessionSuccess: '一节课练 3 遍，其中 1 遍擦净—收屑—归位全程不用手把手',
+  skillRef: 'J4',
+  defaultMode: 'backward',
+  sessionRuns: 3,
+  needs: ['一块小方抹布（打湿拧至不滴水）', '一个小垃圾桶或垃圾袋', '一点饼干碎或纸屑（练习用）'],
+  steps: [
+    {
+      order: 1,
+      name: '拿湿抹布并拧一下',
+      sd: '拿抹布擦桌子',
+      criterion: '双手拿到抹布，确保拧到不往地上滴水',
+      hint: '指一下抹布挂钩 / 帮他双手合握拧干一次',
+    },
+    {
+      order: 2,
+      name: '摊平按住抹布',
+      sd: '铺平按住',
+      criterion: '抹布叠成手掌大小平贴桌面，手掌压在抹布上，不是抓成一团',
+      hint: '把抹布叠好塞到他掌心 / 手把手带着按住桌面',
+    },
+    {
+      order: 3,
+      name: '从一边擦到另一边',
+      sd: '从左擦到右',
+      criterion: '顺着桌面由左到右来回擦拭覆盖整个桌面，没有漏掉一大片',
+      hint: '手指从桌面左沿划到右沿示范路线 / 轻扶手肘带他横着推',
+    },
+    {
+      order: 4,
+      name: '把碎屑扫进手心或垃圾桶',
+      sd: '把渣渣收掉',
+      criterion: '用抹布将桌边碎屑兜住或接进另一只手，放进垃圾桶而不是扫到地上',
+      hint: '把小垃圾桶贴在桌沿下面接着 / 手把手帮他兜进桶里',
+    },
+    {
+      order: 5,
+      name: '洗洗抹布',
+      sd: '冲一冲',
+      criterion: '在水龙头或小盆里把抹布上粘的碎屑冲掉并挤干水',
+      hint: '指水池 / 示范搓两下并双手挤干',
+    },
+    {
+      order: 6,
+      name: '抹布挂回原位',
+      sd: '挂好',
+      criterion: '抹布放回专用挂钩或托盘，没有随手扔在餐桌或地上',
+      hint: '指一下挂钩 / 扶着他的手搭上去',
+    },
+  ],
+  familyGuide: {
+    how: '在桌上故意留一小撮饼干碎让他看得见「擦完变干净了」，即时成果感最明显。挂抹布的位置要贴在他伸手够得到的固定地方。',
+    avoid: '别一开始给整张八人大餐桌让他擦，先用小餐桌角或垫板划出界限；也别把抹布蘸得全是水，越擦越湿孩子会烦躁。',
+  },
+};
+
+
 // ---------------------------------------------------------------------------
 // A 组 · 生活技能 · 6-12 岁
 // ---------------------------------------------------------------------------
@@ -465,7 +531,7 @@ const BRUSH_TEETH: ChainTarget = {
   name: '刷牙',
   group: 'skill',
   band: 'school',
-  difficulty: 12,
+  difficulty: 13,
   settings: ['home'],
   summary: '早晚自己完成一遍刷牙：挤牙膏、刷外面刷里面、漱口、冲牙刷、放回原位，不用人站在旁边盯。',
   standard2: '早晚各一次，7 步独立完成，全程 ≥90 秒，刷到里面不跳过',
@@ -536,7 +602,7 @@ const PACK_SCHOOLBAG: ChainTarget = {
   name: '按课表整理书包',
   group: 'skill',
   band: 'school',
-  difficulty: 13,
+  difficulty: 14,
   settings: ['desk', 'home'],
   summary: '照着第二天的课表，把书、作业、文具一样样装进书包，最后对一遍不漏东西。',
   standard2: '5 分钟内独立备齐当天用品，遗漏 ≤1 项，不需口头提醒看课表（skill L3 口径）',
@@ -602,7 +668,7 @@ const BUY_THING: ChainTarget = {
   name: '用钱买东西',
   group: 'skill',
   band: 'school',
-  difficulty: 14,
+  difficulty: 15,
   settings: ['outdoor', 'home'],
   summary: '在便利店自己完成一次买东西：想好买什么、看价格、数够不够、递钱、接找零、拿上东西走。',
   standard2: '20 元以内独立完成付款与找零核对，连续 3 次中 ≥2 次正确（skill L2 口径）',
@@ -667,7 +733,7 @@ const SHOWER: ChainTarget = {
   name: '淋浴与擦干',
   group: 'skill',
   band: 'school',
-  difficulty: 15,
+  difficulty: 16,
   settings: ['home'],
   summary: '自己完成一次淋浴：脱衣归位、试水温、淋湿、打沐浴露、冲净、关水、擦干、穿好睡衣。',
   standard2: '8 步独立完成，水温自己试过再站进去，出浴室时身上擦到不滴水',
@@ -800,7 +866,7 @@ const STOP_ON_NO: ChainTarget = {
   name: '听到「不可以」停下来',
   group: 'problem',
   band: 'preschool',
-  difficulty: 9,
+  difficulty: 10,
   settings: ['home', 'outdoor', 'floor'],
   summary: '听到「不可以」能立刻停手、把手从东西上拿开，并且不马上又回去——这是所有安全规则的第一道闸。',
   standard2: '听到「不可以」能停止动作；能等待 10 秒（skill D5 原文口径）',
@@ -846,7 +912,7 @@ const ASK_FOR_HELP: ChainTarget = {
   name: '不会做时说「帮我」',
   group: 'problem',
   band: 'preschool',
-  difficulty: 10,
+  difficulty: 11,
   settings: ['desk', 'home'],
   summary: '拼图拼不上、裤子拉不上时，先停手，再找到身边的大人开口说「帮我」，不是硬掰也不是扔掉。',
   standard2: '遇到卡住的任务，10 秒内停手并主动开口求助，一周 ≥3 次，不需事先提醒',
@@ -893,7 +959,7 @@ const THING_TAKEN: ChainTarget = {
   name: '东西被拿走',
   group: 'problem',
   band: 'preschool',
-  difficulty: 11,
+  difficulty: 12,
   settings: ['floor', 'home'],
   summary: '玩具被拿走时，先停手不动手，大声说「不要」，把东西拿回来，再去告诉大人发生了什么。',
   standard2: '4 步里前三步独立完成（不动手 → 说「不要」→ 拿回），一周 ≥2 次',
@@ -952,7 +1018,7 @@ const GOT_LOST: ChainTarget = {
   name: '走散了怎么办',
   group: 'problem',
   band: 'school',
-  difficulty: 16,
+  difficulty: 17,
   settings: ['outdoor'],
   summary: '在商场或街上找不到家人时，不乱跑、回到刚才的位置、找穿制服的人或带小孩的大人，说清自己走散了。',
   standard2: '5 步能在实地演练中独立走完，全程不跑出视线范围、不跟陌生人离场',
@@ -1014,7 +1080,7 @@ const EMERGENCY_FIRST_STEP: ChainTarget = {
   name: '突发情况第一步',
   group: 'problem',
   band: 'school',
-  difficulty: 17,
+  difficulty: 18,
   settings: ['home', 'outdoor'],
   summary: '遇到受伤流血、着火冒烟、有人倒地、陌生人搭讪、被反锁这五类情况，先离开危险、再找人、能说清发生在哪。',
   standard2: '5 类情境中 ≥4 类能说出并演示第一步，不自行处理危险源（skill L5 口径）',
@@ -1086,15 +1152,16 @@ export const CHAIN_TARGETS: ChainTarget[] = [
   WASH_HANDS, // 6  3-6 岁
   TIDY_TOYS, // 7
   PUT_ON_SHOES, // 8
-  STOP_ON_NO, // 9
-  ASK_FOR_HELP, // 10
-  THING_TAKEN, // 11
-  BRUSH_TEETH, // 12  6-12 岁
-  PACK_SCHOOLBAG, // 13
-  BUY_THING, // 14
-  SHOWER, // 15
-  GOT_LOST, // 16
-  EMERGENCY_FIRST_STEP, // 17
+  WIPE_TABLE, // 9
+  STOP_ON_NO, // 10
+  ASK_FOR_HELP, // 11
+  THING_TAKEN, // 12
+  BRUSH_TEETH, // 13  6-12 岁
+  PACK_SCHOOLBAG, // 14
+  BUY_THING, // 15
+  SHOWER, // 16
+  GOT_LOST, // 17
+  EMERGENCY_FIRST_STEP, // 18
 ];
 
 export function groupOf<T extends { group: ChainGroup }>(targets: T[], group: ChainGroup): T[] {
