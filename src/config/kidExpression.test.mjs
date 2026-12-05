@@ -501,4 +501,23 @@ assert.equal(book.sessions[1].runs, undefined, '全是脏数据的 runs 要整�
   assert.match(src, /\$\{trend\.label\}/, 'md 里的走势要用 trend.label');
 }
 
+// ---- normalizeBook 保留 materials 与 round.skipped ----
+{
+  const normalized = mod.normalizeBook({
+    sessions: [
+      session({
+        id: 'norm-1',
+        materials: { item: '泡泡水' },
+        rounds: [
+          { ...round('independent', '我要泡泡'), skipped: false },
+          { ...round('failed', ''), skipped: true },
+        ],
+      }),
+    ],
+  });
+  assert.deepEqual(normalized.sessions[0].materials, { item: '泡泡水' });
+  assert.equal(normalized.sessions[0].rounds[0].skipped, undefined);
+  assert.equal(normalized.sessions[0].rounds[1].skipped, true);
+}
+
 console.log('PASS kidExpression');

@@ -1,0 +1,19 @@
+{
+  "name": "KidBuddy 惜星 · 单手快记",
+  "short_name": "KidBuddy 快记",
+  "description": "个体特教老师与居家家长的单手课堂快记与微信课后交付长图工具",
+  "start_url": "/quick",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#f43f5e",
+  "icons": [
+    {
+      "src": "/xixing-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

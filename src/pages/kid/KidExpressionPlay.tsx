@@ -46,6 +46,7 @@ import {
   nextSessionNo,
   pickHighlight,
   sessionFileName,
+  sessionsOf,
   suggestScore,
   todayIso,
   type Achievement,
@@ -54,8 +55,11 @@ import {
   type ExpressionSubject,
   type Score,
 } from '@/config/kidExpression';
+import { PLAIN_PROMPT_META, buildDttPlainCard } from '@/config/parentPlainGuide';
+import { supportsPureImageMode } from '@/config/pureImageCards';
 import { ChatBubble } from './components/ChatBubble';
 import { KidInputBar } from './components/KidInputBar';
+import { PureImageCardBoard } from './components/PureImageCardBoard';
 import { RecordExportSheet } from './components/RecordExportSheet';
 import { useKid, type KidCompanion } from './KidContext';
 import { useReadAloud } from './hooks/useReadAloud';
@@ -707,7 +711,7 @@ function DttSession({
           >
             ✓
           </span>
-          <span>独立正确</span>
+          <span>{by === '家长' ? '自己做到了' : '独立正确'}</span>
         </button>
         <button
           type="button"
@@ -723,7 +727,7 @@ function DttSession({
           >
             ◐
           </span>
-          <span>提示后正确</span>
+          <span>{by === '家长' ? '提醒后做到' : '提示后正确'}</span>
         </button>
         <button
           type="button"
@@ -751,8 +755,10 @@ function DttSession({
               data-testid={`prompt-${p.value}`}
               className="flex h-14 flex-col items-center justify-center rounded-xl border border-amber-300 bg-white px-2 text-amber-800 shadow-sm transition hover:bg-amber-50"
             >
-              <span className="text-xs font-extrabold">{p.label}</span>
-              <span className="max-w-full truncate text-[10px] font-medium text-amber-700/80">{p.desc}</span>
+              <span className="text-xs font-extrabold">{by === '家长' ? PLAIN_PROMPT_META[p.value].short : p.label}</span>
+              <span className="max-w-full truncate text-[10px] font-medium text-amber-700/80">
+                {by === '家长' ? PLAIN_PROMPT_META[p.value].desc : p.desc}
+              </span>
             </button>
           ))}
         </div>
@@ -1034,7 +1040,7 @@ function DttSession({
           <p className="mt-1 break-all rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">{sessionFileName(saved)}</p>
           <div className="mt-5 flex flex-col gap-2">
             <button type="button" onClick={() => setShowExport(true)} className="flex h-14 items-center justify-center rounded-2xl bg-slate-800 text-base font-bold text-white">
-              导出成课堂记录 .md
+              生成微信交付长图 / 导出
             </button>
             <button type="button" onClick={() => navigate(module.basePath)} className={`flex h-14 items-center justify-center rounded-2xl ${module.accent.solid} text-base font-bold text-white`}>
               回{module.title}
@@ -1047,6 +1053,9 @@ function DttSession({
         {showExport && (
           <RecordExportSheet
             session={saved}
+            history={sessionsOf(module.loadBook(), saved.student).filter((x) => x.targetId === saved.targetId)}
+            accentTheme={module.id === 'cognition' ? 'indigo' : 'rose'}
+            moduleTitle={module.title}
             accentClass={module.accent.solid}
             onClose={() => setShowExport(false)}
           />
@@ -1426,6 +1435,21 @@ function DttSession({
           </div>
 
           {/* Tier 2：核心指令舞台卡 */}
+          {by === '家长' && (() => {
+            const plain = buildDttPlainCard(target);
+            return (
+              <div
+                data-testid="parent-plain-card"
+                className="rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs leading-relaxed text-amber-950"
+              >
+                <div className="font-black text-amber-900">🏡 家长人话速查卡（照着做就行）</div>
+                <div className="mt-1"><b>怎么做：</b>{plain.doThis}</div>
+                <div className="mt-0.5"><b>别踩坑：</b>{plain.avoidThis}</div>
+                <div className="mt-0.5 text-amber-800"><b>做不到就降级：</b>{plain.fallbackTip}</div>
+              </div>
+            );
+          })()}
+
           <div className={`rounded-[26px] border-2 ${module.accent.softBorder} bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)]`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -1478,6 +1502,12 @@ function DttSession({
                 </div>
               )}
             </div>
+
+            {module.id === 'cognition' && supportsPureImageMode(target.id) && (
+              <div className="mt-3">
+                <PureImageCardBoard scope={scope} />
+              </div>
+            )}
 
             {showGuideTips && (
               <div className="mt-3 space-y-1.5 text-xs">

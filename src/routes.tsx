@@ -18,6 +18,7 @@ import KidGamePlay from './pages/kid/KidGamePlay';
 import KidStars from './pages/kid/KidStars';
 import { LessonGuard } from './pages/kid/components/ParentGate';
 import ParentArea from './pages/parent';
+import QuickLogPage from './pages/quick/QuickLogPage';
 
 export const router = createBrowserRouter([
   {
@@ -41,6 +42,10 @@ export const router = createBrowserRouter([
       { path: 'games/:gameId/:level', element: <KidGamePlay /> },
       { path: 'stars', element: <KidStars /> },
     ],
+  },
+  {
+    path: '/quick',
+    element: <QuickLogPage />,
   },
   {
     path: '/parent',

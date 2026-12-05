@@ -76,6 +76,7 @@ export interface ExpressionSession {
    */
   runs?: ChainRun[];
   createdAt: number;
+  updatedAt?: number;
 }
 
 export interface ExpressionBook {
@@ -132,6 +133,7 @@ export function normalizeBook(raw: unknown): ExpressionBook {
                 ? r.promptLevel
                 : null,
             repeatIndex: Number(r?.repeatIndex) || 1,
+            ...(r?.skipped === true ? { skipped: true } : {}),
           }))
         : [],
       setting: isSettingId(s.setting) ? s.setting : undefined,
@@ -144,7 +146,17 @@ export function normalizeBook(raw: unknown): ExpressionBook {
       highlight: String(s.highlight ?? ''),
       nextStep: String(s.nextStep ?? ''),
       createdAt: Number(s.createdAt) || Date.now(),
+      ...(typeof s.updatedAt === 'number' && Number.isFinite(s.updatedAt) ? { updatedAt: s.updatedAt } : {}),
     };
+    if (s.materials && typeof s.materials === 'object' && !Array.isArray(s.materials)) {
+      const mats: Record<string, string> = {};
+      for (const [k, v] of Object.entries(s.materials)) {
+        if (typeof k === 'string' && typeof v === 'string' && v.trim()) {
+          mats[k] = v;
+        }
+      }
+      if (Object.keys(mats).length > 0) session.materials = mats;
+    }
     // 链式记录：清不干净就当没有，不要留个空数组在 JSON 里占地方
     const runs = normalizeRunsFor(session.targetId, s.runs);
     if (runs.length > 0) session.runs = runs;
