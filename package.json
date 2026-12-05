@@ -18,11 +18,11 @@
     "release:patch": "node scripts/release.mjs patch",
     "release:minor": "node scripts/release.mjs minor",
     "release:major": "node scripts/release.mjs major",
-    "pr": "gh pr create --repo zishigao-tech/kidbuddy --base main --fill",
-    "pr:web": "gh pr create --repo zishigao-tech/kidbuddy --base main --fill --web",
-    "pr:merge": "gh pr merge --repo zishigao-tech/kidbuddy --squash --delete-branch",
-    "pr:list": "gh pr list --repo zishigao-tech/kidbuddy",
-    "pr:view": "gh pr view --repo zishigao-tech/kidbuddy --web"
+    "pr": "gh pr create --repo zishigao-tech/support-buddy --base main --fill",
+    "pr:web": "gh pr create --repo zishigao-tech/support-buddy --base main --fill --web",
+    "pr:merge": "gh pr merge --repo zishigao-tech/support-buddy --squash --delete-branch",
+    "pr:list": "gh pr list --repo zishigao-tech/support-buddy",
+    "pr:view": "gh pr view --repo zishigao-tech/support-buddy --web"
   },
   "dependencies": {
     "@tauri-apps/api": "2.11.1",

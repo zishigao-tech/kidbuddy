@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zishigao-tech/kidbuddy/releases/latest">
+  <a href="https://github.com/zishigao-tech/support-buddy/releases/latest">
     <img src="https://img.shields.io/badge/⬇️%20立即下载-Download-FF6A00?style=for-the-badge" alt="立即下载" />
   </a>
-  <a href="https://github.com/zishigao-tech/kidbuddy/releases">
-    <img src="https://img.shields.io/github/v/release/zishigao-tech/kidbuddy?style=for-the-badge&label=最新版本&color=FFB300" alt="最新版本" />
+  <a href="https://github.com/zishigao-tech/support-buddy/releases">
+    <img src="https://img.shields.io/github/v/release/zishigao-tech/support-buddy?style=for-the-badge&label=最新版本&color=FFB300" alt="最新版本" />
   </a>
 </p>
 
@@ -25,9 +25,9 @@
 
 | 平台 | 下载 |
 |------|------|
-| 🍎 **macOS** | [下载 `.dmg`](https://github.com/zishigao-tech/kidbuddy/releases/latest)（区分 Apple Silicon / Intel） |
-| 🪟 **Windows** | [下载 `.exe`](https://github.com/zishigao-tech/kidbuddy/releases/latest)（Windows 10 / 11 64 位） |
-| 🐧 **Linux** | [下载 `.deb`](https://github.com/zishigao-tech/kidbuddy/releases/latest)（Ubuntu / Debian） |
+| 🍎 **macOS** | [下载 `.dmg`](https://github.com/zishigao-tech/support-buddy/releases/latest)（区分 Apple Silicon / Intel） |
+| 🪟 **Windows** | [下载 `.exe`](https://github.com/zishigao-tech/support-buddy/releases/latest)（Windows 10 / 11 64 位） |
+| 🐧 **Linux** | [下载 `.deb`](https://github.com/zishigao-tech/support-buddy/releases/latest)（Ubuntu / Debian） |
 
 > 首次打开应用，点击首页引导卡进入「家长中心」，**只需填入 1 个千问 Token Plan API Key**，即可一次配齐文本对话、云端语音朗读/识别、1v1 实时语音对话与绘本生图模型配置。
 
@@ -80,7 +80,7 @@
 
 ## 💻 支持的系统
 
-每次发版由 GitHub Actions 自动构建并在 [Releases](https://github.com/zishigao-tech/kidbuddy/releases) 提供以下安装包:
+每次发版由 GitHub Actions 自动构建并在 [Releases](https://github.com/zishigao-tech/support-buddy/releases) 提供以下安装包:
 
 | 平台 | 架构 | 安装包 | 说明 |
 |------|------|--------|------|
@@ -104,8 +104,8 @@
 ### 安装与运行
 
 ```bash
-git clone https://github.com/zishigao-tech/kidbuddy.git
-cd kidbuddy
+git clone https://github.com/zishigao-tech/support-buddy.git
+cd support-buddy
 npm install
 npm run tauri dev
 npm run tauri build
@@ -123,7 +123,7 @@ npm run test:i18n      # 中英文翻译键对称性
 ## 📁 项目结构
 
 ```
-kidbuddy/
+support-buddy/
 ├── src/                    # 前端源码 (React + TypeScript)
 │   ├── components/         # 通用组件 (Markdown)
 │   ├── config/             # 年龄分层、儿童守则、游戏、记忆、奖励、Token Plan、家长锁、护眼时长、语音配置
