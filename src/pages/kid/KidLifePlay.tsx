@@ -27,8 +27,9 @@ import {
   type ChainStep,
 } from '@/config/chainTraining';
 import { CHAIN_PROMPT_LABELS, CHAIN_PROMPT_ORDER, composeChainThreeLines, sessionChainStats, suggestChainScore, trendLine } from '@/config/chainRecord';
-import { addSessionTo, loadBookFrom, nextSessionNo, todayIso, type ExpressionBook, type ExpressionSession, type ExpressionSubject, type Score } from '@/config/kidExpression';
+import { addSessionTo, loadBookFrom, nextSessionNo, sessionsOf, todayIso, type ExpressionBook, type ExpressionSession, type ExpressionSubject, type Score } from '@/config/kidExpression';
 import type { DttPromptLevel } from '@/config/dtt';
+import { PLAIN_CHAIN_MODE_LABEL, buildChainPlainCard } from '@/config/parentPlainGuide';
 import { RecordExportSheet } from './components/RecordExportSheet';
 import { useKid } from './KidContext';
 
@@ -313,6 +314,9 @@ export default function KidLifePlay() {
         {exporting && (
           <RecordExportSheet
             session={exporting}
+            history={sessionsOf(book, exporting.student).filter((x) => x.targetId === exporting.targetId)}
+            accentTheme="sky"
+            moduleTitle={LIFE_MODULE.title}
             accentClass="bg-sky-500"
             onClose={() => {
               setExporting(null);
@@ -364,8 +368,27 @@ export default function KidLifePlay() {
 
         {/* 这一遍怎么分工，用一句话说清 */}
         <div className="rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-50 to-cyan-50/70 px-4 py-3 text-[13px] font-bold text-sky-900 shadow-sm">
-          {plan.line}
+          <div>{plan.line}</div>
+          {by === '家长' && (
+            <div className="mt-1 text-xs font-medium text-sky-800/85">
+              方法说明：{PLAIN_CHAIN_MODE_LABEL[mode]}
+            </div>
+          )}
         </div>
+
+        {by === '家长' && phase === 'run' && (() => {
+          const plain = buildChainPlainCard(target);
+          return (
+            <div
+              data-testid="life-parent-plain-card"
+              className="rounded-2xl border border-amber-200 bg-amber-50/85 px-4 py-3 text-xs leading-relaxed text-amber-950"
+            >
+              <div className="font-black text-amber-900">🏡 家长陪练 2 句口诀</div>
+              <div className="mt-1"><b>怎么带：</b>{plain.doThis}</div>
+              <div className="mt-0.5"><b>别踩坑：</b>{plain.avoidThis}</div>
+            </div>
+          );
+        })()}
 
         {/* 步骤进度条 */}
         <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/70 bg-white/85 p-2.5 shadow-sm" data-testid="life-progress">

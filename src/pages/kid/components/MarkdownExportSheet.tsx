@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 /**
  * 「生成好的 markdown 给你看一眼，然后复制或下载」——所有导出都走这一层。
@@ -12,6 +12,7 @@ export function MarkdownExportSheet({
   fileName,
   md,
   accentClass = 'bg-rose-500',
+  extraAction,
   onClose,
   testId = 'markdown-export-sheet',
 }: {
@@ -21,6 +22,7 @@ export function MarkdownExportSheet({
   fileName: string;
   md: string;
   accentClass?: string;
+  extraAction?: ReactNode;
   onClose: () => void;
   testId?: string;
 }) {
@@ -76,6 +78,7 @@ export function MarkdownExportSheet({
           {md}
         </pre>
         <div className="mt-4 flex flex-wrap gap-2">
+          {extraAction}
           <button
             type="button"
             onClick={() => void copy()}

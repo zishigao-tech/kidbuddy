@@ -35,8 +35,11 @@ import {
   type ExpressionSession,
   type ExpressionSubject,
 } from '@/config/kidExpression';
-import { MarkdownExportSheet } from './components/MarkdownExportSheet';
+import { getActiveChildName, setActiveChildName } from '@/config/childProfiles';
+import { BookSummaryExportSheet } from './components/BookSummaryExportSheet';
 import { RecordExportSheet } from './components/RecordExportSheet';
+import { ChildSwitcherBar } from './components/ChildSwitcherBar';
+import { SyncPackModal } from './components/SyncPackModal';
 import { ScoreChip, scoreDotClass } from './components/ScoreChip';
 import { LessonModuleNav } from './KidExpression';
 import { useKid } from './KidContext';
@@ -187,13 +190,14 @@ function ChainCard({
 export default function KidLife() {
   const navigate = useNavigate();
   const { memory } = useKid();
-  const [book] = useState<ExpressionBook>(() => loadBookFrom(LIFE_MODULE.bookKey));
-  const [student, setStudent] = useState(() => readStudent(memory.nickname || '小朋友'));
+  const [book, setBook] = useState<ExpressionBook>(() => loadBookFrom(LIFE_MODULE.bookKey));
+  const [student, setStudent] = useState(() => getActiveChildName(readStudent(memory.nickname || '小朋友')));
   const [subject, setSubject] = useState<ExpressionSubject>(() => readSubject());
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [devStage, setDevStage] = useState<DevStageLevel | 'all'>(() => readDevStage());
   const [exporting, setExporting] = useState<ExpressionSession | null>(null);
   const [exportingAll, setExportingAll] = useState(false);
+  const [showSync, setShowSync] = useState(false);
 
   const mine = sessionsOf(book, student);
 
@@ -260,12 +264,8 @@ export default function KidLife() {
   }, [mine, stableIds]);
 
   const changeStudent = (value: string) => {
-    setStudent(value);
-    try {
-      localStorage.setItem(studentKey, value);
-    } catch {
-      /* 忽略 */
-    }
+    const active = setActiveChildName(value);
+    setStudent(active);
   };
 
   const changeSubject = (next: ExpressionSubject) => {
@@ -355,15 +355,13 @@ export default function KidLife() {
         {/* 身份与带练控制卡：适配家长居家陪练与老师专业链式教学 */}
         <div className="space-y-3 rounded-[26px] border border-slate-200/80 bg-white/95 p-4 shadow-[0_4px_14px_-6px_rgba(15,23,42,0.08)]">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-600">
-              <span>孩子</span>
-              <input
-                value={student}
-                onChange={(e) => changeStudent(e.target.value)}
-                data-testid="life-student"
-                className="h-12 w-36 rounded-xl border-2 border-slate-200 bg-white px-3 text-base font-bold text-slate-800 outline-none focus:border-sky-400"
-              />
-            </label>
+            <ChildSwitcherBar
+              student={student}
+              onSelectStudent={changeStudent}
+              onOpenSync={() => setShowSync(true)}
+              accentClass="bg-sky-500"
+              testId="life-student"
+            />
             {/* 带练人和孩子一样挂在这个模块前缀下，换模块不串号 */}
             <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
               <span>这节课谁带</span>
@@ -546,7 +544,7 @@ export default function KidLife() {
                 onClick={() => setExportingAll(true)}
                 className="flex h-12 items-center rounded-xl bg-slate-800 px-4 text-xs font-bold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:hover:bg-slate-200"
               >
-                ⬇️ 导出全部课时
+                📊 月报长图 / 导出全部
               </button>
             </div>
           </div>
@@ -639,7 +637,7 @@ export default function KidLife() {
                           onClick={() => setExporting(s)}
                           className="ml-auto h-12 rounded-xl bg-slate-800 px-4 text-xs font-bold text-white transition hover:bg-slate-700"
                         >
-                          导出 .md
+                          交付长图 / 导出
                         </button>
                       </div>
                     ))}
@@ -652,22 +650,46 @@ export default function KidLife() {
       </div>
 
       {exporting && (
-        <RecordExportSheet session={exporting} accentClass="bg-sky-500" onClose={() => setExporting(null)} />
+        <RecordExportSheet
+          session={exporting}
+          history={mine.filter((x) => x.targetId === exporting.targetId)}
+          accentTheme="sky"
+          moduleTitle={LIFE_MODULE.title}
+          accentClass="bg-sky-500"
+          onClose={() => setExporting(null)}
+        />
       )}
 
       {exportingAll && (
-        <MarkdownExportSheet
-          title="全部课时已合并"
-          note="合并版没有 meta 块，是给督导、家长和期末复盘顺着读的：先是课时索引，再是按链看走势，最后是分节正文。要逐节归档，仍请点每条记录的「导出 .md」。"
+        <BookSummaryExportSheet
+          sessions={mine}
+          student={student}
+          moduleTitle={LIFE_MODULE.title}
+          accentTheme="sky"
+          accentClass="bg-sky-500"
+          markdownTitle="全部课时已合并"
+          markdownNote="合并版没有 meta 块，是给督导、家长和期末复盘顺着读的：先是课时索引，再是按链看走势，最后是分节正文。要逐节归档，仍请点每条记录的「导出 .md」。"
           fileName={bookFileName(mine, { moduleTitle: LIFE_MODULE.title, student })}
           md={buildBookMarkdown(mine, {
             moduleTitle: LIFE_MODULE.title,
             student,
             nameOf: (id) => getChainTarget(id)?.name ?? id,
           })}
-          accentClass="bg-sky-500"
           onClose={() => setExportingAll(false)}
           testId="life-records-export-sheet"
+        />
+      )}
+
+      {showSync && (
+        <SyncPackModal
+          student={student}
+          subject={subject}
+          accentClass="bg-sky-500"
+          onMerged={(importedStudent) => {
+            setBook(loadBookFrom(LIFE_MODULE.bookKey));
+            changeStudent(importedStudent);
+          }}
+          onClose={() => setShowSync(false)}
         />
       )}
     </div>

@@ -53,9 +53,13 @@ import {
 } from '@/config/kidExpression';
 import { COGNITION_MODULE, EXPRESSION_MODULE, type LessonModule } from '@/config/lessonModules';
 import { LIFE_MODULE } from '@/config/chainModule';
-import { MarkdownExportSheet } from './components/MarkdownExportSheet';
+import { getActiveChildName, setActiveChildName } from '@/config/childProfiles';
 import { ScoreChip, scoreDotClass } from './components/ScoreChip';
 import { RecordExportSheet } from './components/RecordExportSheet';
+import { BookSummaryExportSheet } from './components/BookSummaryExportSheet';
+import { ChildSwitcherBar } from './components/ChildSwitcherBar';
+import { PrereqCheckModal } from './components/PrereqCheckModal';
+import { SyncPackModal } from './components/SyncPackModal';
 import { useKid } from './KidContext';
 
 const LESSON_NAV_ITEMS = [
@@ -126,6 +130,15 @@ export function LessonModuleNav({
           <span aria-hidden>📋</span>
           <span>记录 ({recordCount})</span>
         </button>
+        <Link
+          to="/quick"
+          data-testid="open-quick-log"
+          title="打开手机/平板单手快记模式（支持离线使用）"
+          className="flex h-12 items-center gap-1 rounded-2xl border border-slate-200/80 bg-white px-3.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:text-sm"
+        >
+          <span aria-hidden>📱</span>
+          <span>快记</span>
+        </Link>
         {lockButton}
       </div>
     </nav>
@@ -511,11 +524,13 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
   const navigate = useNavigate();
   const { memory } = useKid();
   const scope = module.storagePrefix;
-  const [book] = useState<ExpressionBook>(module.loadBook);
-  const [student, setStudent] = useState(() => readStudent(scope, memory.nickname || '小朋友'));
+  const [book, setBook] = useState<ExpressionBook>(module.loadBook);
+  const [student, setStudent] = useState(() => getActiveChildName(readStudent(scope, memory.nickname || '小朋友')));
   const [subject, setSubject] = useState<ExpressionSubject>(() => readSubject(scope));
   const [exporting, setExporting] = useState<ExpressionSession | null>(null);
   const [exportingAll, setExportingAll] = useState(false);
+  const [showSync, setShowSync] = useState(false);
+  const [showPrereq, setShowPrereq] = useState(false);
   const [stage, setStage] = useState<ExpressionBand | 'all'>(() => readStage(scope));
   const [devStage, setDevStage] = useState<DevStageLevel | 'all'>(() => readDevStage(scope));
   const [scene, setScene] = useState<SettingId | 'all'>(() => readScene(scope));
@@ -651,12 +666,8 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
   };
 
   const changeStudent = (value: string) => {
-    setStudent(value);
-    try {
-      localStorage.setItem(studentKey(scope), value);
-    } catch {
-      /* 忽略 */
-    }
+    const active = setActiveChildName(value);
+    setStudent(active);
   };
 
   const changeSubject = (value: ExpressionSubject) => {
@@ -769,15 +780,13 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
         {/* 身份与课堂栏：同时适配「老师专业带练」和「家长居家带练」 */}
         <div className="space-y-3 rounded-[26px] border border-slate-200/80 bg-white/95 p-4 shadow-[0_4px_14px_-6px_rgba(15,23,42,0.08)]">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-600">
-              <span>孩子</span>
-              <input
-                value={student}
-                onChange={(e) => changeStudent(e.target.value)}
-                data-testid="expression-student"
-                className={`h-12 w-36 rounded-xl border-2 border-slate-200 bg-white px-3 text-base font-bold text-slate-800 outline-none ${module.accent.focusRing}`}
-              />
-            </label>
+            <ChildSwitcherBar
+              student={student}
+              onSelectStudent={changeStudent}
+              onOpenSync={() => setShowSync(true)}
+              accentClass={module.accent.solid}
+              testId="expression-student"
+            />
             <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
               <span>这节课谁带</span>
               <div className="flex overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5">
@@ -799,6 +808,14 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
             <span className={`ml-auto rounded-full ${module.accent.soft} px-3.5 py-1.5 text-xs font-extrabold ${module.accent.textStrong}`}>
               下一节：第 {nextSessionNo(book, student)} 课时（跨天连续）
             </span>
+            <button
+              type="button"
+              data-testid="open-prereq-check"
+              onClick={() => setShowPrereq(true)}
+              className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-extrabold text-slate-700 transition hover:bg-slate-100"
+            >
+              🧭 5分钟摸底
+            </button>
           </div>
           <div
             className={`rounded-2xl border px-3.5 py-2.5 text-xs font-semibold leading-relaxed ${
@@ -1083,7 +1100,7 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
                 onClick={() => setExportingAll(true)}
                 className="flex h-12 items-center rounded-xl bg-slate-800 px-4 text-xs font-bold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:hover:bg-slate-200"
               >
-                ⬇️ 导出全部课时
+                📊 月报长图 / 导出全部
               </button>
             </div>
           </div>
@@ -1170,7 +1187,7 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
                           onClick={() => setExporting(s)}
                           className="ml-auto h-12 rounded-xl bg-slate-800 px-4 text-xs font-bold text-white transition hover:bg-slate-700"
                         >
-                          导出 .md
+                          交付长图 / 导出
                         </button>
                       </div>
                     ))}
@@ -1185,24 +1202,56 @@ export function LessonTargetsPage({ module }: { module: LessonModule }) {
       {exporting && (
         <RecordExportSheet
           session={exporting}
+          history={mine.filter((x) => x.targetId === exporting.targetId)}
+          accentTheme={module.id === 'cognition' ? 'indigo' : 'rose'}
+          moduleTitle={module.title}
           accentClass={module.accent.solid}
           onClose={() => setExporting(null)}
         />
       )}
 
       {exportingAll && (
-        <MarkdownExportSheet
-          title="全部课时已合并"
-          note="合并版没有 meta 块，是给督导、家长和期末复盘顺着读的：先是课时索引，再是按目标看走势，最后是分节正文。要逐节归档，仍请点每条记录的「导出 .md」。"
+        <BookSummaryExportSheet
+          sessions={mine}
+          student={student}
+          moduleTitle={module.title}
+          accentTheme={module.id === 'cognition' ? 'indigo' : 'rose'}
+          accentClass={module.accent.solid}
+          markdownTitle="全部课时已合并"
+          markdownNote="合并版没有 meta 块，是给督导、家长和期末复盘顺着读的：先是课时索引，再是按目标看走势，最后是分节正文。要逐节归档，仍请点每条记录的「导出 .md」。"
           fileName={bookFileName(mine, { moduleTitle: module.title, student })}
           md={buildBookMarkdown(mine, {
             moduleTitle: module.title,
             student,
             nameOf: (id) => module.getTarget(id)?.name ?? id,
           })}
-          accentClass={module.accent.solid}
           onClose={() => setExportingAll(false)}
           testId="records-export-sheet"
+        />
+      )}
+
+      {showSync && (
+        <SyncPackModal
+          student={student}
+          subject={subject}
+          accentClass={module.accent.solid}
+          onMerged={(importedStudent) => {
+            setBook(module.loadBook());
+            changeStudent(importedStudent);
+          }}
+          onClose={() => setShowSync(false)}
+        />
+      )}
+
+      {showPrereq && (
+        <PrereqCheckModal
+          module={module}
+          stableIds={stableIds}
+          onStartTarget={(targetId) => {
+            setShowPrereq(false);
+            navigate(`${module.basePath}/${targetId}`);
+          }}
+          onClose={() => setShowPrereq(false)}
         />
       )}
     </div>
