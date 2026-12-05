@@ -45,7 +45,7 @@ jobs:
           if ! gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$tag" \
               --repo "${{ github.repository }}" \
-              --title "KidBuddy ${tag}" \
+              --title "Support Buddy ${tag}" \
               --draft \
               --notes-file .release-notes.md
           fi
@@ -152,9 +152,9 @@ jobs:
             KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
             if [ -n "${{ env.RELEASE_TAG }}" ]; then
-              ASSET_NAME="KidBuddy_Android-arm64-${{ env.RELEASE_TAG }}.apk"
+              ASSET_NAME="SupportBuddy_Android-arm64-${{ env.RELEASE_TAG }}.apk"
             else
-              ASSET_NAME="KidBuddy_Android-arm64-v${APP_VERSION}-${SHORT_SHA}.apk"
+              ASSET_NAME="SupportBuddy_Android-arm64-v${APP_VERSION}-${SHORT_SHA}.apk"
             fi
             "$ANDROID_BUILD_TOOLS/apksigner" sign \
               --ks "$KEYSTORE_FILE" \
@@ -173,8 +173,8 @@ jobs:
             keytool -genkeypair -v -keystore "$KEYSTORE_FILE" -alias kidbuddy-test \
               -keyalg RSA -keysize 2048 -validity 365 \
               -storepass "$TEST_KEY_PASS" -keypass "$TEST_KEY_PASS" \
-              -dname "CN=KidBuddy CI Test, OU=CI, O=KidBuddy, L=SH, S=SH, C=CN"
-            ASSET_NAME="KidBuddy_Android-arm64-v${APP_VERSION}-${SHORT_SHA}-test-signed.apk"
+              -dname "CN=Support Buddy CI Test, OU=CI, O=Support Buddy, L=SH, S=SH, C=CN"
+            ASSET_NAME="SupportBuddy_Android-arm64-v${APP_VERSION}-${SHORT_SHA}-test-signed.apk"
             "$ANDROID_BUILD_TOOLS/apksigner" sign \
               --ks "$KEYSTORE_FILE" \
               --ks-key-alias kidbuddy-test \

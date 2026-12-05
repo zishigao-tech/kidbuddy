@@ -102,18 +102,18 @@ assert.equal(hasOnlyAllowedWorkingTreeChange(' M package.json\0', 'notes.md'), f
   const published = buildPublishedReleaseNotes({
     changelog,
     version: 'v0.1.1',
-    installationInstructions: '## 下载\nKidBuddy_Android-arm64-v0.1.1.apk',
+    installationInstructions: '## 下载\nSupportBuddy_Android-arm64-v0.1.1.apk',
   });
   assert.ok(published.includes('### 新功能'));
-  assert.ok(published.includes('KidBuddy_Android-arm64-v0.1.1.apk'));
+  assert.ok(published.includes('SupportBuddy_Android-arm64-v0.1.1.apk'));
 
   const fallbackOnly = buildPublishedReleaseNotes({
     changelog: '',
     version: 'v0.1.0',
-    installationInstructions: '## 下载\nKidBuddy_Android-arm64-v0.1.0.apk',
+    installationInstructions: '## 下载\nSupportBuddy_Android-arm64-v0.1.0.apk',
     allowMissingChangelog: true,
   });
-  assert.equal(fallbackOnly, '## 下载\nKidBuddy_Android-arm64-v0.1.0.apk');
+  assert.equal(fallbackOnly, '## 下载\nSupportBuddy_Android-arm64-v0.1.0.apk');
 }
 
 console.log('release.test.mjs: ok');

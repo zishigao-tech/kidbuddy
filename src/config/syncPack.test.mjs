@@ -105,7 +105,7 @@ const makeSession = (over) => ({
   });
   assert.equal(recentPack.books.expression.length, 1);
   assert.equal(recentPack.books.expression[0].id, 'a2');
-  assert.equal(mod.syncPackFileName('小 远', '2026-12-05'), '小远_同步记录包_2026-12-05.kidbuddy');
+  assert.equal(mod.syncPackFileName('小 远', '2026-12-05'), '小远_同步记录包_2026-12-05.supportbuddy');
 }
 
 // 2. Serialization + checksum validation (detect tampering)
@@ -122,6 +122,13 @@ const makeSession = (over) => ({
   const raw = mod.serializeSyncPack(pack);
   const okRes = mod.parseSyncPack(raw);
   assert.equal(okRes.ok, true);
+  assert.equal(okRes.pack.format, 'supportbuddy-sync-pack');
+
+  // Legacy .kidbuddy format stays backward-compatible
+  const legacyRaw = raw.replace('"supportbuddy-sync-pack"', '"kidbuddy-sync-pack"');
+  const legacyRes = mod.parseSyncPack(legacyRaw);
+  assert.equal(legacyRes.ok, true);
+  assert.equal(legacyRes.pack.student, '小远');
 
   const tampered = raw.replace('"student": "小远"', '"student": "冒名"');
   const badRes = mod.parseSyncPack(tampered);

@@ -10,7 +10,7 @@ import {
   saveAllLocalBooks,
   serializeSyncPack,
   syncPackFileName,
-  type KidBuddySyncPack,
+  type SupportBuddySyncPack,
   type SyncMergePreview,
 } from '@/config/syncPack';
 
@@ -34,7 +34,7 @@ export function SyncPackModal({
   const fileRef = useRef<HTMLInputElement>(null);
   const [parseError, setParseError] = useState('');
   const [pendingPack, setPendingPack] = useState<{
-    pack: KidBuddySyncPack;
+    pack: SupportBuddySyncPack;
     preview: SyncMergePreview;
     merged: ReturnType<typeof loadAllLocalBooks>;
   } | null>(null);
@@ -120,7 +120,7 @@ export function SyncPackModal({
       <div className="flex max-h-[88vh] w-full max-w-xl flex-col rounded-[28px] bg-white p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-800">单娃同步记录包（.kidbuddy）</h2>
+            <h2 className="text-xl font-extrabold text-slate-800">单娃同步记录包（.supportbuddy）</h2>
             <p className="mt-1 text-xs text-slate-500">
               老师与家长微信互传此文件并导入，自动合并到同一条课时线，激活「待复核 / 已稳定」联动判定
             </p>
@@ -222,7 +222,7 @@ export function SyncPackModal({
                 onClick={handleDownloadPack}
                 className={`flex h-12 w-full items-center justify-center rounded-2xl ${accentClass} text-sm font-extrabold text-white shadow-sm disabled:opacity-40`}
               >
-                {totalExportCount === 0 ? '该范围内暂无可导出的记录' : `⬇️ 下载 .kidbuddy 同步包（共 ${totalExportCount} 节）`}
+                {totalExportCount === 0 ? '该范围内暂无可导出的记录' : `⬇️ 下载 .supportbuddy 同步包（共 ${totalExportCount} 节）`}
               </button>
             </>
           ) : (
@@ -230,7 +230,7 @@ export function SyncPackModal({
               <input
                 ref={fileRef}
                 type="file"
-                accept=".kidbuddy,.json"
+                accept=".supportbuddy,.kidbuddy,.json"
                 onChange={(e) => void handleFileChange(e)}
                 className="hidden"
               />
@@ -240,7 +240,7 @@ export function SyncPackModal({
                 onClick={() => fileRef.current?.click()}
                 className="flex h-12 w-full items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 text-sm font-extrabold text-slate-700 hover:bg-slate-100"
               >
-                📂 选择对方发来的 .kidbuddy 文件
+                📂 选择对方发来的 .supportbuddy 文件
               </button>
 
               {parseError && (

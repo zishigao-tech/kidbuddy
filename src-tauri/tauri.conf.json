@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "KidBuddy",
+  "productName": "Support Buddy",
   "version": "0.1.2",
   "identifier": "app.kidbuddy.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "KidBuddy",
+        "title": "Support Buddy",
         "width": 1024,
         "height": 768,
         "minWidth": 800,

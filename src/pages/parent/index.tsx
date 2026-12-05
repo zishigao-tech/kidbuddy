@@ -38,7 +38,7 @@ export default function ParentArea() {
             🌈
           </span>
           <div>
-            <h1 className="text-lg font-black tracking-tight text-slate-800">KidBuddy · 家长与教研中心</h1>
+            <h1 className="text-lg font-black tracking-tight text-slate-800">Support Buddy · 家长与教研中心</h1>
             <p className="text-xs font-medium text-slate-500">管理模型服务、孩子档案、护眼时长与家长锁</p>
           </div>
         </div>

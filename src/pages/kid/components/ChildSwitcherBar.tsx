@@ -117,7 +117,7 @@ export function ChildSwitcherBar({
         type="button"
         data-testid="open-sync-pack"
         onClick={onOpenSync}
-        title="导出或导入单娃 .kidbuddy 同步包（微信互传合并老师与家长课时线）"
+        title="导出或导入单娃 .supportbuddy 同步包（微信互传合并老师与家长课时线）"
         className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-700 transition hover:bg-slate-100"
       >
         🔄 同步包

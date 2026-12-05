@@ -529,7 +529,7 @@ export async function exportStorybookPdf(book: KidStorybookRecord): Promise<void
 
     ctx.fillStyle = '#94A3B8';
     ctx.font = '26px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('KidBuddy 绘本魔法屋 · A4 打印纪念版', w / 2, h - pad - 44);
+    ctx.fillText('Support Buddy 绘本魔法屋 · A4 打印纪念版', w / 2, h - pad - 44);
 
     pdfPages.push({
       jpegBytes: dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.9)),
@@ -721,7 +721,7 @@ export async function exportStorybookPoster(book: KidStorybookRecord): Promise<v
   ctx.fillStyle = '#94A3B8';
   ctx.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('由 KidBuddy 绘本魔法屋共创', width / 2, totalHeight - 44);
+  ctx.fillText('由 Support Buddy 绘本魔法屋共创', width / 2, totalHeight - 44);
 
   const blobUrl = canvas.toDataURL('image/png');
   const safeTitle = (book.title || '我的绘本').replace(/[\\/:*?"<>|]/g, '_');

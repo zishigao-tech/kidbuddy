@@ -2,7 +2,7 @@
 
 | 平台 | 文件 | 说明 |
 |------|------|------|
-| 🤖 Android 平板 | `KidBuddy_Android-arm64-{{version}}.apk` | Android 7.0+ (ARM64)，支持华为 / 小米 / 三星 / 联想等平板 |
+| 🤖 Android 平板 | `SupportBuddy_Android-arm64-{{version}}.apk` | Android 7.0+ (ARM64)，支持华为 / 小米 / 三星 / 联想等平板 |
 
 ### Android 安装提示
 

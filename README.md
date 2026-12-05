@@ -1,4 +1,4 @@
-# KidBuddy
+# Support Buddy
 
 > 面向 **5–10 岁**（兼顾 3–6 岁）的本地隐私优先 AI 语音陪伴桌面应用，基于 Tauri v2 构建，完全本地化运行。
 
@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/maojindao55/kidbuddy/releases/latest">
+  <a href="https://github.com/zishigao-tech/kidbuddy/releases/latest">
     <img src="https://img.shields.io/badge/⬇️%20立即下载-Download-FF6A00?style=for-the-badge" alt="立即下载" />
   </a>
-  <a href="https://github.com/maojindao55/kidbuddy/releases">
-    <img src="https://img.shields.io/github/v/release/maojindao55/kidbuddy?style=for-the-badge&label=最新版本&color=FFB300" alt="最新版本" />
+  <a href="https://github.com/zishigao-tech/kidbuddy/releases">
+    <img src="https://img.shields.io/github/v/release/zishigao-tech/kidbuddy?style=for-the-badge&label=最新版本&color=FFB300" alt="最新版本" />
   </a>
 </p>
 
@@ -25,9 +25,9 @@
 
 | 平台 | 下载 |
 |------|------|
-| 🍎 **macOS** | [下载 `.dmg`](https://github.com/maojindao55/kidbuddy/releases/latest)（区分 Apple Silicon / Intel） |
-| 🪟 **Windows** | [下载 `.exe`](https://github.com/maojindao55/kidbuddy/releases/latest)（Windows 10 / 11 64 位） |
-| 🐧 **Linux** | [下载 `.deb`](https://github.com/maojindao55/kidbuddy/releases/latest)（Ubuntu / Debian） |
+| 🍎 **macOS** | [下载 `.dmg`](https://github.com/zishigao-tech/kidbuddy/releases/latest)（区分 Apple Silicon / Intel） |
+| 🪟 **Windows** | [下载 `.exe`](https://github.com/zishigao-tech/kidbuddy/releases/latest)（Windows 10 / 11 64 位） |
+| 🐧 **Linux** | [下载 `.deb`](https://github.com/zishigao-tech/kidbuddy/releases/latest)（Ubuntu / Debian） |
 
 > 首次打开应用，点击首页引导卡进入「家长中心」，**只需填入 1 个千问 Token Plan API Key**，即可一次配齐文本对话、云端语音朗读/识别、1v1 实时语音对话与绘本生图模型配置。
 
@@ -80,7 +80,7 @@
 
 ## 💻 支持的系统
 
-每次发版由 GitHub Actions 自动构建并在 [Releases](https://github.com/maojindao55/kidbuddy/releases) 提供以下安装包:
+每次发版由 GitHub Actions 自动构建并在 [Releases](https://github.com/zishigao-tech/kidbuddy/releases) 提供以下安装包:
 
 | 平台 | 架构 | 安装包 | 说明 |
 |------|------|--------|------|
@@ -89,7 +89,7 @@
 | 🪟 **Windows** | x64 | `.exe` (NSIS) | Windows 10 / 11 64 位 |
 | 🐧 **Linux** | amd64 | `.deb` | Ubuntu / Debian |
 
-> **macOS 安装提示**:若提示「已损坏，无法打开」，在终端执行 `xattr -cr /Applications/KidBuddy.app` 后重试。
+> **macOS 安装提示**:若提示「已损坏，无法打开」，在终端执行 `xattr -cr "/Applications/Support Buddy.app"` 后重试。
 >
 > **Windows 安装提示**:若 SmartScreen 弹出警告，点击「更多信息」→「仍要运行」即可。
 
@@ -104,7 +104,7 @@
 ### 安装与运行
 
 ```bash
-git clone https://github.com/maojindao55/kidbuddy.git
+git clone https://github.com/zishigao-tech/kidbuddy.git
 cd kidbuddy
 npm install
 npm run tauri dev

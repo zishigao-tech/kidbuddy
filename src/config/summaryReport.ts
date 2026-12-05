@@ -277,7 +277,7 @@ export function buildSummaryReportData(
       items: focusItems,
     },
     footer: {
-      brand: 'KidBuddy 惜星 · 阶段进步复盘',
+      brand: 'Support Buddy · 阶段进步复盘',
       disclaimer: '本汇总用于家校阶段复盘与续费沟通参考，不替代专业医疗诊断。',
     },
   };

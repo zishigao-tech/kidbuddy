@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kidbuddy-pwa-v1';
+const CACHE_NAME = 'supportbuddy-pwa-v1';
 const PRECACHE_URLS = ['/index.html', '/manifest.webmanifest', '/xixing-icon.png'];
 
 self.addEventListener('install', (event) => {

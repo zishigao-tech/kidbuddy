@@ -442,7 +442,7 @@ export function buildDeliveryCardData(
     quotes,
     homeAction: buildHomeAction(session, visual, dttTarget, chainTarget),
     footer: {
-      brand: 'KidBuddy 惜星 · 结构化带练记录',
+      brand: 'Support Buddy · 结构化带练记录',
       disclaimer: '本卡仅作教育训练过程记录与家校沟通参考，不替代专业医疗诊断。',
     },
   };

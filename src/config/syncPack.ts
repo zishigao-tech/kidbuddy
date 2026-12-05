@@ -1,5 +1,5 @@
 /**
- * 单娃 .kidbuddy 增量合并同步包引擎
+ * 单娃 .supportbuddy 增量合并同步包引擎（兼容历史 .kidbuddy 格式）
  *
  * 用于「个体老师 ↔ 居家家长」在微信中互传单个孩子的训练记录并无冲突并入同一条课时线，
  * 真正跑通跨主体（教师 + 家长）「待复核」与同主体连续两次 2 分「已稳定」判定。
@@ -33,8 +33,10 @@ export interface SyncPackBooks {
   life: ExpressionSession[];
 }
 
-export interface KidBuddySyncPack {
-  format: 'kidbuddy-sync-pack';
+export type SyncPackFormat = 'supportbuddy-sync-pack' | 'kidbuddy-sync-pack';
+
+export interface SupportBuddySyncPack {
+  format: SyncPackFormat;
   schemaVersion: 1;
   exportedAt: number;
   exportedBy: ExpressionSubject;
@@ -44,6 +46,8 @@ export interface KidBuddySyncPack {
   books: SyncPackBooks;
   checksum: string;
 }
+
+export type KidBuddySyncPack = SupportBuddySyncPack;
 
 export interface SyncStabilityChange {
   moduleId: SyncModuleKey;
@@ -81,7 +85,7 @@ export function computePackChecksum(student: string, books: SyncPackBooks): stri
 
 export function syncPackFileName(student: string, date: string = todayIso()): string {
   const safe = (t: string) => t.replace(/[\\/:*?"<>|\s]/g, '').slice(0, 24) || '儿童';
-  return `${safe(student)}_同步记录包_${date}.kidbuddy`;
+  return `${safe(student)}_同步记录包_${date}.supportbuddy`;
 }
 
 function filterStudentSessions(
@@ -106,7 +110,7 @@ export function buildSyncPack(params: {
   sinceDate?: string;
   teacherSignature?: string;
   now?: number;
-}): KidBuddySyncPack {
+}): SupportBuddySyncPack {
   const student = params.student.trim() || '小朋友';
   const books: SyncPackBooks = {
     expression: filterStudentSessions(params.books.expression, student, params.sinceDate),
@@ -115,7 +119,7 @@ export function buildSyncPack(params: {
   };
   const sig = params.teacherSignature?.trim().slice(0, 24);
   return {
-    format: 'kidbuddy-sync-pack',
+    format: 'supportbuddy-sync-pack',
     schemaVersion: 1,
     exportedAt: params.now ?? Date.now(),
     exportedBy: params.exportedBy,
@@ -127,13 +131,13 @@ export function buildSyncPack(params: {
   };
 }
 
-export function serializeSyncPack(pack: KidBuddySyncPack): string {
+export function serializeSyncPack(pack: SupportBuddySyncPack): string {
   return JSON.stringify(pack, null, 2);
 }
 
 export function parseSyncPack(
   raw: string,
-): { ok: true; pack: KidBuddySyncPack } | { ok: false; error: string } {
+): { ok: true; pack: SupportBuddySyncPack } | { ok: false; error: string } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -143,9 +147,9 @@ export function parseSyncPack(
   if (!parsed || typeof parsed !== 'object') {
     return { ok: false, error: '同步包内容格式无效。' };
   }
-  const p = parsed as Partial<KidBuddySyncPack>;
-  if (p.format !== 'kidbuddy-sync-pack' || p.schemaVersion !== 1) {
-    return { ok: false, error: '不是受支持的 KidBuddy v1 同步记录包。' };
+  const p = parsed as Partial<SupportBuddySyncPack>;
+  if ((p.format !== 'supportbuddy-sync-pack' && p.format !== 'kidbuddy-sync-pack') || p.schemaVersion !== 1) {
+    return { ok: false, error: '不是受支持的 Support Buddy v1 同步记录包。' };
   }
   if (typeof p.student !== 'string' || !p.student.trim()) {
     return { ok: false, error: '同步包缺少孩子姓名信息。' };
@@ -188,7 +192,7 @@ export function parseSyncPack(
   return {
     ok: true,
     pack: {
-      format: 'kidbuddy-sync-pack',
+      format: 'supportbuddy-sync-pack',
       schemaVersion: 1,
       exportedAt: Number(p.exportedAt) || Date.now(),
       exportedBy: p.exportedBy === '家长' ? '家长' : '教师',
@@ -253,7 +257,7 @@ export function mergeSingleBook(
 }
 
 export function previewMergeSyncPack(
-  pack: KidBuddySyncPack,
+  pack: SupportBuddySyncPack,
   localBooks: {
     expression: ExpressionBook;
     cognition: ExpressionBook;

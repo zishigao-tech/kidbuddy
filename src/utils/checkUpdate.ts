@@ -4,7 +4,7 @@
  */
 
 /** GitHub 仓库（owner/repo），用于查询最新 Release。 */
-export const GITHUB_REPO = 'maojindao55/kidbuddy';
+export const GITHUB_REPO = 'zishigao-tech/kidbuddy';
 
 /** Release 列表页地址，作为下载入口的回退。 */
 const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases/latest`;

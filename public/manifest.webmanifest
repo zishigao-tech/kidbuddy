@@ -1,6 +1,6 @@
 {
-  "name": "KidBuddy 惜星 · 单手快记",
-  "short_name": "KidBuddy 快记",
+  "name": "Support Buddy · 单手快记",
+  "short_name": "Support Buddy",
   "description": "个体特教老师与居家家长的单手课堂快记与微信课后交付长图工具",
   "start_url": "/quick",
   "scope": "/",

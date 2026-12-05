@@ -400,7 +400,7 @@ mod tests {
         conn.execute_batch(
             "CREATE TABLE cli_tasks (id TEXT PRIMARY KEY);
              INSERT INTO ai_members (id, kind, name, config) VALUES
-               ('llm-1', 'llm', 'Kid Buddy', '{}'),
+               ('llm-1', 'llm', 'Support Buddy', '{}'),
                ('cli-codex', 'cli', 'Codex', '{}'),
                ('agent-1', 'agent', 'Expert', '{}');",
         )
